@@ -1,0 +1,52 @@
+# Agentic Harness Evaluation (Claude Code plugin)
+
+Score any AI/agentic application against a 23-dimension, 4-cluster,
+5-level maturity canvas — with 8 go-live gates — and get a structured,
+consistent report out the other end. Built so the *evaluation format* is
+reusable across teams and apps, not tied to any one audit.
+
+## What's inside
+
+- `skills/evaluate-agentic-maturity/SKILL.md` — the canvas, the ladder, and
+  the workflow Claude follows when asked to assess an agentic app.
+- `server/server.py` + `server/canvas.json` — an MCP server (stdio, Python,
+  built on the official `mcp` SDK) with tools to record and retrieve scores
+  in a fixed JSON shape, so two different runs (or two different people)
+  produce directly comparable output.
+- `.mcp.json` — wires the server up via `uv run --with mcp ...`, so the only
+  prerequisite on the machine running Claude Code is `uv` (no manual
+  `pip install` step).
+
+## MCP tools
+
+| Tool | Purpose |
+|---|---|
+| `list_canvas` | Returns the full canvas: 23 dimensions (with per-level L1-L5 text, evidence-to-request, standards crosswalk), 4 clusters, ladder, gate flags, verdict/severity/complexity/status definitions, governance metrics, method, glossary. |
+| `start_run(run_id, app_name)` | Opens an evaluation run for one app/version. |
+| `record_score(run_id, dimension_id, level, confidence, evidence, note, recommendation)` | Records/updates one dimension's score. `confidence` is `Confirmed` / `Plausible` / `Not assessed`. |
+| `record_finding(run_id, dimension_id, title, severity, complexity, description, note, recommendation, status, owner, review_date, evidence_of_closure, finding_id)` | Records/updates one finding (the Description/Note/Recommendation register underneath a dimension). `severity`: Critical/High/Medium/Low. `status`: Open/Closed/Won't Fix/Accepted Risk — Closed requires evidence, Accepted Risk requires an owner + review date. |
+| `list_findings(run_id, dimension_id?, status?)` | Lists findings for a run, optionally filtered. |
+| `get_evaluation(run_id)` | Full structured result: every score, cluster averages, gate scorecard, findings summary, advisory suggested verdict. |
+| `export_markdown(run_id)` | Renders the run (scores + findings register) as a Markdown report and writes it to disk. |
+| `list_runs` | Lists runs recorded so far. |
+
+## Try it locally
+
+```bash
+claude --plugin-dir ./plugins/agentic-harness-eval
+```
+
+Then, inside Claude Code:
+
+```
+/agentic-harness-eval:evaluate-agentic-maturity
+```
+
+and ask it to assess whichever agentic app you point it at.
+
+## Data
+
+Each run is one JSON file under the plugin's persistent data directory
+(`${CLAUDE_PLUGIN_DATA}/runs/<run_id>.json`), so scores survive plugin
+updates. Nothing here is specific to any one client or engagement — the
+canvas in `server/canvas.json` is the general PhoenixDX methodology.
