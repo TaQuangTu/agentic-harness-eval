@@ -20,6 +20,16 @@ reusable across teams and apps, not tied to any one audit.
   entry point that starts/resumes a run and walks the scoring workflow,
   instead of relying on Claude to infer intent from a natural-language ask.
 
+## First use after installing or updating
+
+Claude Code attaches MCP servers only at session start. Right after you
+run `/plugin install` or `/plugin marketplace update`, the
+`agentic-harness-eval` server is not attached yet in your *current*
+session — restart Claude Code (or run `/mcp` to check/reconnect), then
+run `/harness-eval`. The command itself checks for this and will tell you
+plainly if it hits an unattached server, instead of failing with a
+confusing "no solution name" symptom.
+
 ## Commands
 
 | Command | Purpose |
