@@ -1,6 +1,6 @@
 ---
 description: Start (or resume) a PhoenixDX Agentic Solution Health Check — score an agentic app against the 23-dimension canvas
-argument-hint: [solution name] [version]
+argument-hint: "[solution name] [version]"
 ---
 
 Run the PhoenixDX Agentic Solution Health Check against the solution named in
