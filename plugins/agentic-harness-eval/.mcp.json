@@ -5,7 +5,7 @@
       "args": [
         "run",
         "--with",
-        "mcp>=1.2.0",
+        "mcp>=1.2.0,<2",
         "python3",
         "${CLAUDE_PLUGIN_ROOT}/server/server.py"
       ],
