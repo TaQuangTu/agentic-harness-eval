@@ -20,6 +20,15 @@ reusable across teams and apps, not tied to any one audit.
   entry point that starts/resumes a run and walks the scoring workflow,
   instead of relying on Claude to infer intent from a natural-language ask.
 
+## Commands
+
+| Command | Purpose |
+|---|---|
+| `/harness-eval [solution name] [version]` | Explicit entry point. Starts a new run (or resumes an existing one for the same solution/version via `list_runs`), pulls the canvas via `list_canvas`, then walks the scoring workflow: gates first, then the remaining dimensions, findings for every gap, `get_evaluation` for the scorecard and suggested verdict, `export_markdown` for the report. |
+
+Prefer `/harness-eval` over the natural-language ask below — it's the
+discoverable, explicit way in and follows the workflow in a fixed order.
+
 ## MCP tools
 
 | Tool | Purpose |
