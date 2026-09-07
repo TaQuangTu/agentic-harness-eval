@@ -20,8 +20,14 @@ runs via `uv run --with mcp ...`, no manual `pip install` needed).
 ## Use
 
 ```
-/agentic-harness-eval:evaluate-agentic-maturity
+/harness-eval [solution name] [version]
 ```
+
+(fully-qualified form also works: `/agentic-harness-eval:harness-eval`)
+
+This is the explicit entry point — it starts/resumes a run and walks the
+scoring workflow in a fixed order. Restart Claude Code (or run `/mcp`) after
+installing before using it, since MCP servers only attach at session start.
 
 See `plugins/agentic-harness-eval/README.md` for the full tool list and data
 format.
