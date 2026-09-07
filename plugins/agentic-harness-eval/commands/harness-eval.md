@@ -11,6 +11,17 @@ Use the `evaluate-agentic-maturity` skill and this plugin's MCP tools
 `list_findings`, `get_evaluation`, `export_markdown`, `list_runs`) — never
 score from memory of the canvas.
 
+0. Before anything else, confirm the `agentic-harness-eval` MCP tools are
+   actually reachable (e.g. `list_runs` returns, rather than erroring as an
+   unknown tool). If they are NOT reachable, stop immediately and tell the
+   user plainly: "The agentic-harness-eval MCP server hasn't attached to
+   this session yet — this happens right after installing or updating the
+   plugin, since MCP servers only connect at session start. Restart Claude
+   Code (or run `/mcp` to check/reconnect), then run `/harness-eval` again."
+   Do not attempt to guess a solution name/version or proceed with the
+   workflow below while the tools are unavailable — that produces the
+   confusing "no solution name" symptom instead of the real cause.
+
 1. Call `list_runs`. If a run already exists for this solution/version, resume
    it instead of starting a new one; otherwise call `start_run` with the
    solution name and version from the arguments (ask the user for whichever
