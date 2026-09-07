@@ -16,6 +16,9 @@ reusable across teams and apps, not tied to any one audit.
 - `.mcp.json` — wires the server up via `uv run --with mcp ...`, so the only
   prerequisite on the machine running Claude Code is `uv` (no manual
   `pip install` step).
+- `commands/harness-eval.md` — the `/harness-eval` slash command: an explicit
+  entry point that starts/resumes a run and walks the scoring workflow,
+  instead of relying on Claude to infer intent from a natural-language ask.
 
 ## MCP tools
 
@@ -39,10 +42,13 @@ claude --plugin-dir ./plugins/agentic-harness-eval
 Then, inside Claude Code:
 
 ```
-/agentic-harness-eval:evaluate-agentic-maturity
+/harness-eval MyApp v2.3
 ```
 
-and ask it to assess whichever agentic app you point it at.
+Or, without the slash command, just ask Claude to "assess this agentic app's
+maturity" — the `evaluate-agentic-maturity` skill triggers on that phrasing
+too. `/harness-eval` is the explicit, discoverable way in; the skill is the
+fallback for a natural-language ask.
 
 ## Data
 
