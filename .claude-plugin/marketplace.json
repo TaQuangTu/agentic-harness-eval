@@ -1,0 +1,13 @@
+{
+  "name": "phoenixdx-agentic-plugins",
+  "owner": {
+    "name": "PhoenixDX Audit Team"
+  },
+  "plugins": [
+    {
+      "name": "agentic-harness-eval",
+      "source": "./plugins/agentic-harness-eval",
+      "description": "Score any AI/agentic application against a 23-dimension, 4-cluster, 5-level maturity canvas with 8 go-live gates, via MCP tools that return structured, comparable results."
+    }
+  ]
+}

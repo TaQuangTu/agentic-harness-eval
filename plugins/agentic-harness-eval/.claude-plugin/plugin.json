@@ -1,0 +1,11 @@
+{
+  "name": "agentic-harness-eval",
+  "displayName": "Agentic Harness Evaluation",
+  "version": "1.1.0",
+  "description": "Score any AI/agentic application against a 23-dimension, 4-cluster, 5-level maturity canvas (Foundation, Governance, Delivery, Outcomes & Learning), with 8 go-live gates. Every dimension carries full L1-L5 text, evidence-to-request, and a standards crosswalk (Harness Model, Orchestration Design Canvas, OWASP Agentic Top 10). Records scores and findings through MCP tools and exports a structured, consistent report with a rule-based go-live verdict.",
+  "author": {
+    "name": "PhoenixDX Audit Team"
+  },
+  "keywords": ["agentic", "ai-maturity", "audit", "governance", "mcp"],
+  "license": "MIT"
+}

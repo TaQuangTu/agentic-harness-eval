@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "agentic-harness-eval": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--with",
+        "mcp>=1.2.0",
+        "python3",
+        "${CLAUDE_PLUGIN_ROOT}/server/server.py"
+      ],
+      "env": {
+        "AHE_DATA_DIR": "${CLAUDE_PLUGIN_DATA}/runs",
+        "AHE_CANVAS_PATH": "${CLAUDE_PLUGIN_ROOT}/server/canvas.json"
+      }
+    }
+  }
+}
