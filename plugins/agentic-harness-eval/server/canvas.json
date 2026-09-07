@@ -1,0 +1,458 @@
+{
+  "name": "PhoenixDX Agentic Solution Health Check",
+  "provenance": "PhoenixDX proprietary methodology. Ladder + 4-cluster causal-chain structure derives from the Harness Model (Laskowski and Michalak). Control detail and the rule-versus-constraint test derive from the Orchestration Design Canvas (Bornet et al.), coded S11-S3A below. Adversarial dimensions derive from OWASP Top 10 for Agentic Applications 2026 (ASI01-ASI10), built from disclosed 2025 incidents rather than projections. Report and triage mechanics derive from the PhoenixDX Factory Review method. The Harness Model scores a team's engineering practice; this instrument scores a delivered solution -- same ladder, different object, never average the two.",
+  "not_covered_from_harness": "Planning & Decision-Making, the tenth Harness Model dimension, is deliberately dropped here: it is a property of the delivery team, not of the delivered solution.",
+  "solution_only_dimensions": ["Memory & State", "Model Selection & Switching", "Performance & Scale", "Cost & Unit Economics", "Data Governance/Privacy & Compliance", "Inter-Agent Communication & Delegation", "Execution Sandboxing & Blast Radius"],
+  "ladder": [
+    {"level": 1, "label": "Absent or implicit", "enforcement": "Nothing", "definition": "No control. The intent may exist in someone's head. Behaviour depends on who is on shift."},
+    {"level": 2, "label": "Stated", "enforcement": "A rule, which is a hope", "definition": "Written into a prompt, a spec or a wiki. Nothing enforces it and compliance is unverified."},
+    {"level": 3, "label": "Human enforced", "enforcement": "Human gate", "definition": "A named person checks it on every run or a defined sample, and the check is recorded. It works, and it scales at the rate that person scales."},
+    {"level": 4, "label": "System enforced", "enforcement": "Technical gate -- the bar", "definition": "Enforced by architecture, in code or configuration, outside the model. It fails closed, it is tested, and evidence is produced automatically. This is the go-live bar."},
+    {"level": 5, "label": "Self improving", "enforcement": "Beyond the canvas / directional only", "definition": "The system detects its own drift against the control and remediates or proposes the fix, with the human curating the standard rather than applying it. Never a target -- the model's authors report no validated production examples of L5; scoring toward it manufactures a permanent gap and makes the report unusable."}
+  ],
+  "bar_statement": "The bar is L4 on every gate and L3 as the floor everywhere else. The single most useful question to ask a build team is the L2-to-L4 question: is this control written down, or does the system make the wrong action impossible?",
+  "clusters": [
+    {"key": "foundation", "label": "Foundation", "note": "Inputs"},
+    {"key": "governance", "label": "Governance", "note": "Constraints"},
+    {"key": "delivery", "label": "Delivery", "note": "Execution"},
+    {"key": "outcomes", "label": "Outcomes & Learning", "note": "Measurement"}
+  ],
+  "cluster_causal_chain": "A weak cluster caps the value of a strong one -- clusters form a causal chain, so the weaker dimension is the bottleneck rather than the stronger one. Never average a weak cluster into a strong one to make a total look better; report clusters separately.",
+  "gate_definition": "A gate is a dimension where failure is either unrecoverable (the action cannot be undone) or undetectable (it cannot be proven afterwards) -- the 8 gates are not the eight most likely to be wrong, they are the eight where being wrong is worst. All 8 must reach L4 before go-live regardless of the other 15 scores.",
+  "dimensions": [
+    {
+      "id": 1, "cluster": "foundation", "name": "Purpose & Value", "gate": false, "target_level": 3,
+      "question": "What does this beat, how is the benefit measured, and could the stated objective be satisfied destructively?",
+      "levels": {
+        "1": "No mandate. Success means the agent ran without error.",
+        "2": "Intent statement written, but generic enough to fit three different systems.",
+        "3": "Mandate and outcome statement specific to this audience, quality bar agreed with the named owner.",
+        "4": "Pre-agent baseline measured, one business metric named with target and horizon, instrumented in the solution, review burden netted off, and the objective tested for destructive satisfaction.",
+        "5": "System reports its own contribution to the metric and flags when the mandate no longer fits."
+      },
+      "evidence_to_request": "Baseline metrics, intent and outcome statements, benefits tracking plan, objective misuse test",
+      "harness_model": "—", "canvas_refs": ["S11", "S21", "S25"], "owasp": []
+    },
+    {
+      "id": 2, "cluster": "foundation", "name": "Context Engineering", "gate": false, "target_level": 3,
+      "question": "What exactly is in the model's context at each call, and why is it there?",
+      "levels": {
+        "1": "Context assembled ad hoc per run.",
+        "2": "Copied in manually, no record of what was sent.",
+        "3": "Human curates context files, input contract states what happens when inputs are missing, stale or conflicting.",
+        "4": "Repository or config is the system of record, retrieved content isolated from instructions, progressive disclosure, token budget enforced, retrieval quality measured, assembled context logged per run.",
+        "5": "Agents maintain and evolve the context structure, human designs it."
+      },
+      "evidence_to_request": "Assembled prompt dumps, token budgets, retrieval evaluation results, input contract",
+      "harness_model": "Context Engineering", "canvas_refs": ["S39"], "owasp": ["ASI01"]
+    },
+    {
+      "id": 3, "cluster": "foundation", "name": "Memory & State", "gate": false, "target_level": 3,
+      "question": "What persists, for how long, who can read it, and what can write to it?",
+      "levels": {
+        "1": "No persistence, or undifferentiated chat history.",
+        "2": "One store, written on every turn, retention undefined.",
+        "3": "Episodic, semantic and state layers named and separated, retention agreed, writes reviewed.",
+        "4": "Write rules enforced in code per layer, context ephemeral by default, TTLs applied, access controlled, untrusted input cannot write to durable memory, memory inspectable and flushable, PII screened.",
+        "5": "Memory curated against a quality bar the human sets, stale entries retired automatically."
+      },
+      "evidence_to_request": "Memory schema per layer, write rules, TTL and access config, PII scan, flush procedure",
+      "harness_model": "—", "canvas_refs": [], "owasp": ["ASI06"]
+    },
+    {
+      "id": 4, "cluster": "foundation", "name": "Team/Ownership & Accountability", "gate": false, "target_level": 3,
+      "question": "Who owns this on Monday morning when it misbehaves, and does every agent have an expiry?",
+      "levels": {
+        "1": "No owner beyond whoever built it.",
+        "2": "An owning team named, no individual.",
+        "3": "One named person accountable for every output, backup named, pause authority explicit and communicated to the people who hold it.",
+        "4": "Agent register with an accountable owner and an expiry date per agent, secondary escalation with a time limit and default action, manual fallback documented and drilled, handover pack sufficient for the client to operate it.",
+        "5": "Register and rosters held as live artefacts the system reads and routes against."
+      },
+      "evidence_to_request": "Agent register, named owner in writing, pause authority confirmations, fallback protocol, drill records",
+      "harness_model": "Team (Humans + Agents)", "canvas_refs": ["S31", "S53", "S54"], "owasp": ["ASI10"]
+    },
+    {
+      "id": 5, "cluster": "governance", "name": "Security & Trust", "gate": false, "target_level": 3,
+      "question": "Has anyone modelled how this gets attacked, and been through the tool supply chain?",
+      "levels": {
+        "1": "No AI-specific security position.",
+        "2": "Human eyeballs output for obvious problems.",
+        "3": "Agent output runs through existing SAST and DAST tooling, injection considered.",
+        "4": "AI-specific threat model, injection tested through retrieved content and not only user input, tool and skill supply chain reviewed as an attack surface with signed provenance required, findings tracked.",
+        "5": "Agents enforce and evolve policy, human governs the trust boundary."
+      },
+      "evidence_to_request": "Threat model, injection test results, supply chain and provenance review, CVE monitoring for agent packages",
+      "harness_model": "Security & Trust", "canvas_refs": ["S38"], "owasp": ["ASI01", "ASI04"]
+    },
+    {
+      "id": 6, "cluster": "governance", "name": "Identity/Access & Secrets", "gate": true, "target_level": 4,
+      "question": "Who is the agent when it calls a system, and what can that identity reach?",
+      "levels": {
+        "1": "Agent runs as a developer or administrator account.",
+        "2": "A service account exists, scopes never reviewed since setup.",
+        "3": "Dedicated identity per agent, scopes documented and reviewed by a named person on a stated cadence.",
+        "4": "Least privilege enforced in configuration, short-lived task-scoped credentials, on-behalf-of delegation where the action is user specific, secrets vaulted with rotation, access changes audited on the same cadence as human access reviews.",
+        "5": "Scope granted per task with automatic revocation, human governs the policy rather than the grants."
+      },
+      "evidence_to_request": "IAM config, non-human identity inventory, scope review, vault config, rotation and audit records",
+      "harness_model": "Security & Trust (partial)", "canvas_refs": ["S38"], "owasp": ["ASI03"],
+      "worked_example": "L1: agent runs as a developer's own account with standing admin rights. L2: a shared service account exists, documented once at setup, never reviewed since -- scope has silently grown as new tools were bolted on. L3: a dedicated identity per agent, scopes documented and reviewed by a named person on a stated cadence -- the review is real but happens on a calendar, not on every credential change. L4: least privilege enforced in configuration (not just documented), short-lived task-scoped credentials instead of standing ones, on-behalf-of delegation where the action is user-specific, secrets vaulted with rotation, access changes audited on the same cadence as human access reviews. L5: scope granted per task with automatic revocation, human governs the policy rather than approving individual grants. This is the dimension that converts every other risk into a breach. A goal hijack with read-only scopes is an incident report. The same hijack on a broadly scoped token is data exfiltration."
+    },
+    {
+      "id": 7, "cluster": "governance", "name": "Architectural Governance & Business Rules", "gate": false, "target_level": 3,
+      "question": "Where do the business rules actually live, and who owns them?",
+      "levels": {
+        "1": "No constraints, rules live in people's heads.",
+        "2": "Rules written into prompt files.",
+        "3": "Human enforced boundaries, rules inventoried, an owner named per rule.",
+        "4": "Rules externalised from prompts and enforced mechanically, single source of truth, the business can change a rule without editing a prompt, drift between code and prompt impossible by construction.",
+        "5": "Harness patterns reused as org templates, human defines the taste the harness enforces."
+      },
+      "evidence_to_request": "Rules inventory mapped to prompt text, code and config, with an owner per rule",
+      "harness_model": "Architectural Governance", "canvas_refs": ["S32"], "owasp": []
+    },
+    {
+      "id": 8, "cluster": "governance", "name": "Boundary Enforcement & Escalation", "gate": true, "target_level": 4,
+      "question": "Where are the guardrails placed, and is the alarm accompanied by a stop?",
+      "levels": {
+        "1": "No triggers, problems found afterwards.",
+        "2": "Escalation described in prose with no thresholds.",
+        "3": "Exception table with binary trigger conditions, escalation path and response time per row.",
+        "4": "Default state defined per trigger at design time (pause, continue with flag, partial delivery), every constraint classified technical or human gate with none unclassified, secondary escalation with a timeout, kill switch drilled and timed.",
+        "5": "Triggers tuned from their own hit and override history, human approves the change."
+      },
+      "evidence_to_request": "Exception table, default state per trigger, T/H classification, kill switch drill record and timing",
+      "harness_model": "Architectural Governance (partial)", "canvas_refs": ["S32", "S36", "S51", "S52", "S53"], "owasp": ["ASI01", "ASI09"],
+      "below_at_bar": {
+        "below_bar": [
+          "Escalation described only in prose, with no defined thresholds",
+          "Every constraint written down but none classified as technical versus human enforced",
+          "A kill switch exists but has never been tested or timed",
+          "Secondary escalation has no timeout, so an unanswered page stalls the run indefinitely"
+        ],
+        "at_bar": [
+          "Every trigger has a default state fixed at design time -- pause, continue with a flag, or partial delivery -- so no one improvises under pressure",
+          "Every constraint is classified technical (T) or human (H) gate, with none left unclassified",
+          "Secondary escalation carries a timeout and a defined default action if nobody answers",
+          "The kill switch is drilled on a schedule and its time-to-stop is measured and recorded"
+        ]
+      }
+    },
+    {
+      "id": 9, "cluster": "governance", "name": "Data Governance/Privacy & Compliance", "gate": true, "target_level": 4,
+      "question": "Is the data allowed to be where it is, and for how long?",
+      "levels": {
+        "1": "Not considered.",
+        "2": "Residency assumed from a region name, retention undefined, provider terms unread.",
+        "3": "Data flow mapped, classification applied, provider terms read, privacy or impact assessment completed.",
+        "4": "Residency and retention enforced by configuration, disposal aligned to the records policy, AI disclosure to end users, evidence exportable for audit, obligations mapped to the applicable standard.",
+        "5": "Controls continuously verified against policy with drift reported."
+      },
+      "evidence_to_request": "Data flow map, residency config, privacy or AI impact assessment, provider terms, disposal schedule",
+      "harness_model": "—", "canvas_refs": ["S38"], "owasp": []
+    },
+    {
+      "id": 10, "cluster": "delivery", "name": "Human-Agent Interaction", "gate": false, "target_level": 3,
+      "question": "Is the human approving the action, or approving the agent's account of the action?",
+      "levels": {
+        "1": "Agent acts, human hopes.",
+        "2": "Chatbot exchange, no defined division of labour.",
+        "3": "Decision rights map covering every decision type, routed to decide, recommend and approve, or escalate. Human reviews in the loop.",
+        "4": "Human on the loop, confirmation displays the raw action rather than the agent's summary, the system logs what was displayed alongside what executed, persuasive framing banned in sensitive flows, automation bias countered by requiring a recorded judgement, review burden measured.",
+        "5": "Agents propose harness improvements, human directs evolution."
+      },
+      "evidence_to_request": "Decision rights map, review queue design, displayed-versus-executed logs, override and approval audit",
+      "harness_model": "Human-Agent Interaction", "canvas_refs": ["S41"], "owasp": ["ASI09"],
+      "below_at_bar": {
+        "below_bar": [
+          "The confirmation dialog shows the agent's own summary of what it wants to do, not the raw action",
+          "No record of what was displayed to the human versus what actually executed",
+          "Persuasive or urgency framing is allowed in sensitive approval flows",
+          "Approvals are rubber-stamped because the review queue volume makes real judgement impractical"
+        ],
+        "at_bar": [
+          "Confirmation displays the raw action -- the actual API call, the actual amount, the actual recipient -- not a paraphrase",
+          "The system logs what was displayed to the human alongside what was executed, so the two can be compared later",
+          "Persuasive framing is banned by design in any flow with real-world consequences",
+          "Review burden is measured, so automation bias (rubber-stamping under volume) is a tracked risk rather than an assumption"
+        ]
+      }
+    },
+    {
+      "id": 11, "cluster": "delivery", "name": "Workflow & Process", "gate": false, "target_level": 3,
+      "question": "Is the happy path defined, and is every exception path designed rather than discovered?",
+      "levels": {
+        "1": "No defined process, a person drives each run.",
+        "2": "Happy path only, exceptions handled by rerunning.",
+        "3": "State machine explicit, exception paths designed, upstream and downstream dependencies mapped with stated failure behaviour.",
+        "4": "Loop, step and recursion ceilings enforced in code, checkpoints and resumability, no partial writes left on abandonment, always running with priorities set by the human.",
+        "5": "Agents handle the full cycle, human steers outcomes."
+      },
+      "evidence_to_request": "Process maps, state diagram, exception catalogue, dependency map, enforced ceilings",
+      "harness_model": "Workflow & Process", "canvas_refs": ["S42"], "owasp": ["ASI08"]
+    },
+    {
+      "id": 12, "cluster": "delivery", "name": "Tools/Integration Contracts & AIBOM", "gate": true, "target_level": 4,
+      "question": "What can the agent actually do, which of those actions cannot be undone, and is there an inventory of everything it can load?",
+      "levels": {
+        "1": "Ad hoc calls, no registry.",
+        "2": "Tools listed, descriptions vague, errors surfaced raw to the model.",
+        "3": "Registry with schemas and scopes, each addition reviewed by a person.",
+        "4": "Every tool classified read, reversible write or irreversible, irreversible actions gated, parameters validated at runtime, error surfaces tested, rate limits enforced, and an AIBOM covering every agent, model, framework, tool and MCP server with provenance checked before load.",
+        "5": "Tool surface adjusted from usage and failure data, human approves the scope."
+      },
+      "evidence_to_request": "Tool registry, schemas, side effect classification, AIBOM, third party server permission reviews",
+      "harness_model": "Security & Trust (partial)", "canvas_refs": ["S38"], "owasp": ["ASI02", "ASI04"],
+      "example_finding": {
+        "title": "Destructive tool actions available without confirmation",
+        "severity": "Critical", "complexity": "Medium", "gate": true, "current_level": 2,
+        "description": "Tools that perform irreversible actions (delete, cancel, disburse, overwrite) must be classified as irreversible and gated behind an explicit confirmation step separate from the model's own decision to call them.",
+        "note": "In this solution, the [tool name] action executes directly from a single model turn with no confirmation step and no classification distinguishing it from read-only tools.",
+        "recommendation": "Classify every tool by side effect (read, reversible write, irreversible), gate irreversible actions behind a confirmation step outside the model's control, and validate parameters at runtime. Moves this dimension from L2 to L4.",
+        "evidence_of_closure": "Recorded only where status is Closed -- naming the evaluation or test run and what it was run against. An assertion that it is fixed is not evidence; a passing test against the specific irreversible action is."
+      }
+    },
+    {
+      "id": 13, "cluster": "delivery", "name": "Inter-Agent Communication & Delegation", "gate": true, "target_level": 4,
+      "question": "When one agent instructs another, how does the receiver know the instruction is legitimate?",
+      "levels": {
+        "1": "Agents accept instructions from peers because the message arrived.",
+        "2": "A convention exists on paper for how agents address each other.",
+        "3": "Delegation paths documented and reviewed, peer registration controlled by a person.",
+        "4": "Mutual authentication between agents, signed and integrity-protected messages, allowlists for which agent may delegate to which, replay protection, and inter-agent traffic monitored as a sensitive channel.",
+        "5": "Delegation graph adjusted from observed behaviour within an envelope the human sets."
+      },
+      "evidence_to_request": "Message authentication and signing config, delegation allowlists, peer discovery controls, inter-agent traffic logs",
+      "harness_model": "—", "canvas_refs": [], "owasp": ["ASI07"]
+    },
+    {
+      "id": 14, "cluster": "delivery", "name": "Execution Sandboxing & Blast Radius", "gate": true, "target_level": 4,
+      "question": "If the agent runs code or a step goes wrong, what is the furthest the damage reaches?",
+      "levels": {
+        "1": "Raw shell or interpreter access from the same host as everything else.",
+        "2": "Execution is acknowledged as risky and a note says to be careful.",
+        "3": "Execution isolated to a defined environment, blast radius documented, development separated from production by convention.",
+        "4": "Containerised sandbox with least privilege, deny-by-default network egress, parameterised APIs instead of raw shell, hard separation of development and production access, circuit breakers halting automation on deviation, and blast radius quantified as the union of every credential, tool and API reachable.",
+        "5": "Isolation boundaries adjusted automatically on anomaly, human owns the policy."
+      },
+      "evidence_to_request": "Sandbox and egress config, environment separation evidence, circuit breaker config, blast radius inventory",
+      "harness_model": "—", "canvas_refs": [], "owasp": ["ASI05", "ASI08"]
+    },
+    {
+      "id": 15, "cluster": "delivery", "name": "Model Selection & Switching", "gate": false, "target_level": 3,
+      "question": "Why this model for this step, and what happens when the provider changes it?",
+      "levels": {
+        "1": "Whatever model was to hand.",
+        "2": "One model for every step, chosen by habit, version floating.",
+        "3": "Model chosen per step with a documented rationale, version pinned.",
+        "4": "Selection evidenced against cost, latency and quality per step, fallback tested, deprecation path documented, regression gate before any model change.",
+        "5": "Routing adjusts within a tested envelope the human sets."
+      },
+      "evidence_to_request": "Selection rationale with evidence, pinned versions, fallback config, deprecation plan, regression gate",
+      "harness_model": "—", "canvas_refs": [], "owasp": []
+    },
+    {
+      "id": 16, "cluster": "delivery", "name": "Reliability & Operations", "gate": false, "target_level": 3,
+      "question": "What happens at scale and under failure, and can a repeated write be trusted?",
+      "levels": {
+        "1": "Manual runbooks, engineers triage.",
+        "2": "Retries without idempotency, no timeouts.",
+        "3": "Structured runbooks, timeouts and backoff, manual fallback with a stated endurance window.",
+        "4": "Idempotent writes, circuit breakers, dead letter queue, SLOs monitored, agents auto-triage low severity while humans hold P1 and P2.",
+        "5": "Known failures auto-remediated, humans own novel incidents."
+      },
+      "evidence_to_request": "Runbooks, retry and timeout config, load test results, SLOs, incident history",
+      "harness_model": "Reliability & Operations", "canvas_refs": ["S54"], "owasp": ["ASI08"]
+    },
+    {
+      "id": 17, "cluster": "delivery", "name": "Performance & Scale", "gate": false, "target_level": 3,
+      "question": "What happens at the expected volume, at a multiple of it, and when a provider rate limit is reached?",
+      "levels": {
+        "1": "No performance expectation stated. Behaviour at volume is unknown.",
+        "2": "A latency target mentioned in a document, never measured.",
+        "3": "Latency and throughput measured on a representative run, with a stated expectation per step.",
+        "4": "Latency budget stated and enforced per step, throughput and concurrency load tested at expected volume and at a multiple of it, rate-limit headroom quantified per provider with defined behaviour on exhaustion, queue depth and backpressure bounded, and context growth over long runs measured against the token ceiling rather than discovered at truncation.",
+        "5": "Capacity and concurrency adjusted automatically within an envelope the human sets."
+      },
+      "evidence_to_request": "NFRs and latency budgets, load and soak test results, concurrency limits, provider rate-limit headroom, queue and backpressure config",
+      "harness_model": "—", "canvas_refs": [], "owasp": []
+    },
+    {
+      "id": 18, "cluster": "delivery", "name": "Release/Versioning & Environments", "gate": true, "target_level": 4,
+      "question": "How does a change reach production, and how does it come back?",
+      "levels": {
+        "1": "Changes made in production.",
+        "2": "Prompts and config versioned informally, promoted by hand.",
+        "3": "Separate environments with representative data, change log maintained, releases reviewed.",
+        "4": "Prompts, tools, model versions and the agent graph versioned together as one release with a bill of materials, CI gated on evals, canary or shadow, single step rollback, and any past run reproducible.",
+        "5": "The harness proposes its own version updates, human approves."
+      },
+      "evidence_to_request": "Pipeline config, environment matrix, release bill of materials, rollback record, reproducibility demonstration",
+      "harness_model": "Architectural Governance (partial)", "canvas_refs": [], "owasp": ["ASI04"]
+    },
+    {
+      "id": 19, "cluster": "outcomes", "name": "Verification & Quality", "gate": false, "target_level": 3,
+      "question": "How do you know an output is correct before anything downstream consumes it?",
+      "levels": {
+        "1": "Manual eyeball.",
+        "2": "Agent runs its own checks, human glances.",
+        "3": "Validation checklist run against every output, pass and fail defined with a worked example of each.",
+        "4": "Checklist automated pre-delivery and logged, schema and grounding checks in code, golden set with a regression gate in CI, agent-to-agent review with quality scoring, judge calibrated against human labels, human sets the criteria.",
+        "5": "Agents detect and fix their own regressions, human defines the standard."
+      },
+      "evidence_to_request": "Validation checklist and logs, golden set, regression history, judge calibration, defect rate",
+      "harness_model": "Verification & Quality", "canvas_refs": ["S24", "S33", "S34", "S62", "S63"], "owasp": []
+    },
+    {
+      "id": 20, "cluster": "outcomes", "name": "Observability & Decision Trail", "gate": true, "target_level": 4,
+      "question": "Can you reconstruct any single run six months from now?",
+      "levels": {
+        "1": "No record of what the agent saw or did.",
+        "2": "Application logs only.",
+        "3": "Decision log per run capturing inputs, sources, output, timestamp, confidence and reviewer identity, with a stated retention period.",
+        "4": "Span level traces linking run ID to business transaction including prompt and model versions, tool calls and memory writes, immutable and replayable, an incident diagnosable from the log alone without calling the builders, and the named owner able to explain the decision logic to a client or regulator.",
+        "5": "The trail surfaces its own anomalies rather than waiting to be queried."
+      },
+      "evidence_to_request": "Trace samples, decision log schema, retention config, replay demonstration, explainability walkthrough",
+      "harness_model": "—", "canvas_refs": ["S35", "S37"], "owasp": ["ASI10"],
+      "below_at_bar": {
+        "below_bar": [
+          "Only application-level logs exist -- no link from a run ID to the business transaction it served",
+          "Prompt and model versions are not captured alongside the trace, so a past run can't be reproduced",
+          "Diagnosing an incident requires pulling in the people who built the system",
+          "Logs are mutable, or retention is undefined and inconsistent across runs"
+        ],
+        "at_bar": [
+          "Span-level traces link run ID to business transaction, including prompt and model versions, tool calls and memory writes",
+          "Traces are immutable and replayable",
+          "An incident is diagnosable from the log alone, without calling the builders",
+          "A named owner can explain the decision logic to a client or a regulator, using the trail as the source"
+        ]
+      }
+    },
+    {
+      "id": 21, "cluster": "outcomes", "name": "Knowledge & Feedback Loops", "gate": false, "target_level": 3,
+      "question": "When something goes wrong, does the fix reach every agent or only the one that failed?",
+      "levels": {
+        "1": "Tribal knowledge.",
+        "2": "README level docs, lessons in chat threads.",
+        "3": "Docs versioned in the repo, post-incident brief on every exception and override asking whether it was a one-off or a gap in a layer.",
+        "4": "Failures feed the harness, the failing layer is updated and versioned before redeployment, the fix propagates to every agent rather than the one that failed, eval results and quality grades stored alongside the code.",
+        "5": "Agents maintain the docs and capture the learning, human curates the strategy."
+      },
+      "evidence_to_request": "Post-incident briefs, version history of layer updates, repo-held eval results and quality grades",
+      "harness_model": "Knowledge & Feedback Loops", "canvas_refs": ["S61", "S64"], "owasp": []
+    },
+    {
+      "id": 22, "cluster": "outcomes", "name": "Drift/Metrics & Retirement", "gate": false, "target_level": 3,
+      "question": "Do you know what normal looks like, and when this gets rebuilt rather than patched again?",
+      "levels": {
+        "1": "Nothing measured.",
+        "2": "Volume counted, nothing else.",
+        "3": "Spot check protocol with a sample rate, named reviewer and logged result, error and override rates tracked.",
+        "4": "The five governance metrics tracked from day one, each drift signal carrying a baseline, a threshold and a response, behavioural baselines for agent action patterns with alerting on deviation, and retirement criteria stating when the agent is rebuilt rather than patched again.",
+        "5": "Drift detected and corrected by the system, human curates the standard and the retirement call."
+      },
+      "evidence_to_request": "Metric dashboard from day one, drift signal definitions, behavioural baselines, retirement criteria",
+      "harness_model": "—", "canvas_refs": ["S65", "S66", "S67", "S68", "S3A"], "owasp": ["ASI10"]
+    },
+    {
+      "id": 23, "cluster": "outcomes", "name": "Cost & Unit Economics", "gate": false, "target_level": 3,
+      "question": "What does one unit of work cost, and is the review burden counted against the saving?",
+      "levels": {
+        "1": "Unknown.",
+        "2": "Monthly aggregate only.",
+        "3": "Cost per run known, budget set, review burden counted against the claimed saving.",
+        "4": "Cost per unit of work tracked with alerts and ceilings, token spend bounded per run, runaway loops impossible, unit economics reported alongside the business outcome.",
+        "5": "Routing and context sized against a cost envelope the human sets."
+      },
+      "evidence_to_request": "Cost per run dashboard, budget and alert config, per-run token ceilings, review burden calculation",
+      "harness_model": "—", "canvas_refs": ["S25"], "owasp": []
+    }
+  ],
+  "confidence_values": ["Confirmed", "Plausible", "Not assessed"],
+  "assessment_modes": {
+    "Assessed": "The solution exists and can be examined against the canvas. Produces a level, a findings table, and finding detail in the Description, Note and Recommendation format.",
+    "Advisory": "Nothing is built yet, or the dimension turns on a design decision the client has not made. Produces options and recommendations only -- no findings table. For a first agentic review, expect Cost and Unit Economics, Model Selection and Switching, and often Drift and Retirement to be advisory.",
+    "Not assessed": "Evidence never arrived (access denied or not shared in time). A finding against the engagement, not the solution -- never scored low on absent evidence."
+  },
+  "severity_bands": {
+    "Critical": {"definition": "An action the solution can take today that is irreversible, or a condition meaning an incident could not be reconstructed afterwards. Client-facing or regulated exposure.", "timeline": "Immediately, and before go-live without exception"},
+    "High": {"definition": "A control that exists only as instruction to the model rather than as enforcement, on a path with real-world side effects. Or a failure mode with no defined detection.", "timeline": "As quickly as possible"},
+    "Medium": {"definition": "A control that depends on a person remembering, or that works but does not scale with volume. Detection exists but is slow.", "timeline": "When capacity is available"},
+    "Low": {"definition": "Hygiene, consistency and documentation. No immediate exposure, but it compounds.", "timeline": "Backlog"}
+  },
+  "severity_anchor_test": "Can the action be undone, and would anyone find out. Everything else is argument.",
+  "complexity_bands": {
+    "Low": "Prompt or config change, no retest beyond the affected path.",
+    "Medium": "Code change within one component plus a regression run.",
+    "High": "Spans components, or a new control to build, or a client-side access/policy change.",
+    "Very High": "Architectural rework, or a client decision/procurement outside PDX control."
+  },
+  "status_definitions": {
+    "Open": {"definition": "A live finding, not yet addressed.", "evidence_required": "None."},
+    "Closed": {"definition": "Remediated during the engagement.", "evidence_required": "A passing eval or test run, recorded with what was run and against what. Not an assertion that it is fixed -- a prompt or config change that fixes one case can regress another, and neither side finds out without a run."},
+    "Won't Fix": {"definition": "Does not apply, or a legitimate exception.", "evidence_required": "The reason, recorded in the finding's Note field."},
+    "Accepted Risk": {"definition": "Applies, and the client accepts the risk. Agentic risk moves when the model or the data moves, so acceptance cannot be permanent -- no Factory Review equivalent.", "evidence_required": "A named accepting individual, the reason, and a review date."}
+  },
+  "finding_structure": "Every finding carries a dimension, a level, a severity, a complexity and a gate flag, and follows the same three-part structure: Description states the general control so it reads the same for every client; Note states the specific instance found here; Recommendation states the action and the level it moves the dimension to. Evidence of closure is recorded only where status is Closed.",
+  "governance_metrics": {
+    "Output volume": {"what_it_counts": "Runs completed per period.", "rising_means": "Scale is increasing -- context for every other metric below."},
+    "Error rate": {"what_it_counts": "Runs that failed outright or produced a wrong answer.", "rising_means": "Quality is degrading, or the input mix has shifted."},
+    "Exception rate": {"what_it_counts": "Runs that hit a defined escalation trigger.", "rising_means": "The boundary is being tested more often -- may mean triggers are too tight, or the world has changed."},
+    "Override rate": {"what_it_counts": "Human decisions that reversed the agent's proposal.", "rising_means": "Trust in the agent's judgement is falling, or the agent's calibration has drifted."},
+    "Business outcome": {"what_it_counts": "The one metric named under Purpose & Value.", "rising_means": "Whether the solution is still worth running -- the only metric that answers that question directly."}
+  },
+  "governance_metrics_note": "These are the instrumentation that makes re-assessment possible. A solution that cannot emit them from day one sits at L2 on Drift, Metrics and Retirement regardless of what the dashboard shows. An informal sixth check -- quarterly, 'are humans doing more judgement-intensive work than 90 days ago' -- is a conversation prompt, never a scored metric: a self-report from the people being measured is weak evidence.",
+  "verdicts": {
+    "Ready": "All eight gating dimensions at L4, no dimension below L3, and no Critical or High findings open.",
+    "Ready with conditions": "All eight gates at L4 and no dimension below L3, with named High findings open, each carrying an owner and a date.",
+    "Not ready - remediable": "One or more gates below L4, or any dimension below L3, where the closing work is scoped and can be estimated within the next engagement.",
+    "Not ready - rebuild": "Retirement criteria met. The same material failure persists after repeated constraint updates, or the architecture cannot reach L4 on a gate without rework."
+  },
+  "verdict_rule": "The verdict is not a score and the twenty-three dimensions are never averaged into one number, because averaging destroys the only useful signal the assessment produces: which dimension is the bottleneck. Mixed maturity across dimensions is the norm, not a failure. State the verdict once, in the executive summary, in one of the four fixed forms, and never restate it in softer terms elsewhere in the report.",
+  "method": {
+    "steps": [
+      "1. Discovery -- pin the version under review, agree scope and access, confirm which dimensions are assessed versus advisory",
+      "2. Automated/lightweight collection -- pull agent inventory, tool/integration registry, prompt/skill version history, identity scopes, memory schema, model pinning, pipeline/environment matrix, trace/log structure, eval coverage, cost telemetry",
+      "3. Artefact review -- score against the canvas from what was collected",
+      "4. Observed runs -- one normal run, one deliberately failed run, one exception path",
+      "5. Adversarial pass -- injection via retrieved content, and a boundary-exceed attempt",
+      "6. Cross-layer checks -- consistency between what's declared and what's enforced",
+      "7. Cluster workshops -- with the build team, one cluster at a time",
+      "8. Internal review -- multiple named reviewers, second sign-off on every gate finding",
+      "9. Draft and release -- draft to client, joint review, release version, re-assessment date set"
+    ],
+    "hours_tier_compression": "For a time-boxed (hours-tier) engagement: score the 8 gates first, then the remaining 15 dimensions; one observed run if time allows; skip the formal adversarial pass and per-cluster workshops in favour of one combined session with the app team; self-review the gate findings (those get pushed back on hardest) before drafting.",
+    "derived_by_us_from_access": ["Agent and tool inventory", "Prompt/skill version history", "Identity scopes and secret handling", "Memory schema and retention", "Exception triggers and default states", "Model pinning", "Pipeline/environment matrix", "Trace/decision-log structure", "Evaluation coverage", "Token/cost telemetry"],
+    "only_client_can_supply": ["The baseline the solution beats and how benefit is measured", "The target autonomy level and the go-live date", "A named accountable owner per agent"],
+    "only_client_can_supply_note": "Three items, not eleven -- everything else is derived from access. Chase these early; they are not in the code.",
+    "access_note": "Repo, platform, runtime-log and identity-config read access are hard requirements. Refused or late access means the dependent dimensions are marked Not assessed, never scored low -- a low score on absent evidence is a finding against the engagement, not the solution.",
+    "collector_boundary": "The collector produces evidence, never findings: severity, the legitimacy of an exception and the verdict stay human, because they turn on client exposure no tool can see."
+  },
+  "report_deliverable": {
+    "contents": ["The verdict, stated once with its basis", "The scoreboard (23 dimensions: current level, target, gate status, mode)", "The register (findings by cluster: severity, complexity, gate flag, status, owner)", "The action plan (pre-go-live gate items, next-engagement backlog, accepted risk with named acceptors and review dates) -- placed ahead of the evidence", "Optional Factory Review chapter, scoped to modules the agents touch, only where underlying platform access is available", "Self-assessment appendix so the client can re-score between engagements without PDX -- the delta at re-assessment is the evidence of improvement"]
+  },
+  "sources": [
+    {"name": "The Harness Model", "supplies": "Ladder and 4-cluster causal-chain structure", "note": "Scores a team's engineering practice, not a delivered solution -- same ladder, different object, never averaged together"},
+    {"name": "Orchestration Design Canvas", "supplies": "Control detail and the rule-versus-constraint test (S-coded components)", "note": "Six layers; S-codes cross-referenced per dimension above"},
+    {"name": "OWASP Top 10 for Agentic Applications 2026", "supplies": "Adversarial dimensions (ASI01-ASI10)", "note": "Built from disclosed 2025 incidents rather than projections"},
+    {"name": "PhoenixDX Factory Review method", "supplies": "Report and triage mechanics", "note": "Optional chapter in the deliverable, scoped to OutSystems modules where platform access exists"},
+    {"name": "ISO/IEC 42001", "supplies": "Auditable AI management system standard", "note": "Third-party certifiable"},
+    {"name": "NIST AI RMF", "supplies": "Govern / Map / Measure / Manage functions", "note": "No formal assessment process of its own"},
+    {"name": "DTA Policy for responsible AI use in government v2.0", "supplies": "Mandatory baseline for non-corporate Commonwealth entities", "note": "In force since 15 June 2026"},
+    {"name": "DTA AI technical standard + agentic AI addendum", "supplies": "Technical control expectations", "note": "Published June 2026"},
+    {"name": "DTA AI Impact Assessment", "supplies": "Pre-deployment impact assessment requirement", "note": "Required from December 2026"},
+    {"name": "Voluntary AI Safety Standard", "supplies": "Australian baseline for non-government clients", "note": "Direction of travel for 2027 legislation"}
+  ],
+  "glossary": {
+    "AIBOM": "AI bill of materials. A maintained inventory of every agent, model, framework, tool and MCP server, with provenance. Because agents can discover tools at runtime, this is a continuous control rather than an install-time checklist.",
+    "ASI01-ASI10": "The ten categories of the OWASP Top 10 for Agentic Applications 2026, built from disclosed 2025 incidents.",
+    "Blast radius": "The union of every credential, tool and API an agent can reach. The measure of what a single compromise can affect.",
+    "Gate": "A dimension where failure is unrecoverable or undetectable. Must be at level 4 before go-live.",
+    "Least agency": "Granting an agent only the minimum autonomy, tools and permissions its task requires.",
+    "Non-human identity": "A dedicated machine identity issued to an agent, distinct from any human's credentials.",
+    "Rule versus constraint": "A rule is written down. A constraint makes the wrong action impossible or forces a check first. Only the second is enforcement."
+  }
+}
