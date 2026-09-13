@@ -69,6 +69,112 @@ risk into a breach -- a goal hijack against read-only scopes is an incident
 report; the same hijack against a broadly scoped standing token is data
 exfiltration.
 
+## Depth probes -- Memory, Retrieval/RAG, Architecture
+
+These three subjects are where a solution most often sits at L2 while
+presenting as L4, and each is spread across several dimensions rather than
+owning one. Route findings to the dimension named below -- do not add
+dimensions, the 23 are fixed so runs stay comparable and the gate/verdict
+rule stays intact.
+
+Before probing any of the three, settle the applicability question first.
+Absent is not the same as immature:
+
+- A **deliberately stateless** agent is a legitimate design and can be
+  correct at L4 -- it removes memory poisoning (ASI06) as a class. Do not
+  read d3 L1 ("no persistence") as covering it. If statelessness is stated
+  in the prompt or design and holds in the schema, score the durable stores
+  that remain and say the stateless choice was deliberate.
+- A solution with **no retrieval** is Advisory on the retrieval probes, not
+  L1. Score d2 on the context it does assemble.
+- Equally, do not credit an intention. Stateless-by-prompt with a durable
+  table the agent writes to is not stateless; check the schema, not the
+  instruction.
+
+### Memory & State -- d3, with retention to d9 and read access to d6
+
+- **Layer separation.** Are episodic (what happened this run), semantic
+  (learned/curated fact) and state (where the process is up to) distinct
+  stores with distinct write rules, or one undifferentiated table? One
+  store is L2 however well documented.
+- **The write boundary is the highest-value probe.** Can a model-extracted
+  or user-supplied value become durable fact without validation? If yes it
+  is ASI06 memory poisoning and it is at least High, because a poisoned
+  entry is read back as trusted on every later run. L4 requires the write
+  path to validate, and untrusted input to be structurally unable to reach
+  durable memory.
+- **Retention.** A TTL, an expiry attribute, a purge job, an agreed
+  retention period. Grep the schema for retention primitives; their total
+  absence is the common finding and it lands on d9 as much as d3.
+- **Inspect and flush.** Can a named person read what the agent believes,
+  and delete it? No flush procedure caps d3 at L2 regardless of layering.
+- **PII on write.** Is anything screened before it persists, and is PII
+  typed into named fields or dissolved into free-text/JSON blobs? PII
+  inside a blob cannot be located, redacted, exported for a subject-access
+  request or deleted by field -- state that consequence, not just the
+  absence.
+
+### Retrieval / RAG -- d2, with permissions to d6/d9 and grounding to d20
+
+- **Permission-aware retrieval is the gate concern, and it is the one most
+  often missed.** Does retrieval respect the calling user's entitlements at
+  query time, or does the index flatten every source into one corpus every
+  caller can reach? A flattened index is a confused-deputy data-exfiltration
+  path and belongs on d6 or d9 as a gate finding, not on d2 as context
+  hygiene.
+- **Embedding model and index pinning.** Is the embedding model pinned and
+  versioned, and is a re-embed a controlled event? An unpinned embedding
+  model silently changes every result with no code change and no trace --
+  the definition of undetectable, so it carries d15 weight too.
+- **Index freshness against the source of truth.** How does the index learn
+  a source document changed or was withdrawn? If nothing re-indexes on
+  change, the agent cites retracted content confidently. Ask for the
+  reconciliation job, not the ingestion job.
+- **Chunking and instruction isolation.** Is retrieved content fenced and
+  labelled as data, or concatenated into the instruction region? The latter
+  is the primary injection path (ASI01) and is where the adversarial pass
+  in step 5 should aim.
+- **Retrieval quality is measured, not asserted.** "Retrieval quality
+  measured" in d2 L4 means a number: precision/recall or answer-grounding
+  on a held-out set, re-run on change. A demo that retrieved the right
+  document once is not measurement.
+- **Grounding and citation.** Does every retrieved claim carry a resolvable
+  citation, and is the citation verified server-side to be genuinely
+  present in the source rather than produced by the model? Server-side
+  substring validation of a quoted snippet is a real L4 control and should
+  be credited where found.
+
+### Architecture -- d11 and d13, with vendor coupling to d15 and d12
+
+- **Was an agent warranted at all?** The most valuable and most-skipped
+  question. If the work is deterministic, a workflow with an LLM at one
+  step is cheaper, testable and auditable; an agent chosen for a
+  deterministic task imports every risk in this canvas for no benefit.
+  Record the answer even when it is yes -- absence of a stated rationale
+  is itself a d11 finding.
+- **Single agent versus multi-agent, justified.** Multi-agent multiplies
+  d13's authentication surface. If agents were split for narrative rather
+  than for isolation or scale, say so; if they were split for genuine
+  failure isolation, credit it.
+- **Idempotency and retry safety.** What happens when a step is retried
+  after a partial write, or a duplicate event arrives? An orchestrator
+  that retries a non-idempotent side effect is Critical by the anchor test
+  (irreversible, and nobody finds out).
+- **Failure isolation.** Does one failing tool, agent or provider degrade
+  the run or stop the system? Look for bulkheads, timeouts and defined
+  fallback behaviour per dependency, and for handlers that swallow -- a
+  catch-all that logs and continues converts a hard failure into a silent
+  wrong answer, which is worse.
+- **Reproducibility of a single execution.** Can one past run be replayed:
+  pinned model version, sampling parameters, prompt version, retrieved
+  context and tool responses all recoverable and joined to that execution?
+  This is d20's real test. Token counts and payload dumps that cannot be
+  joined back to the decision they produced are telemetry, not a trail.
+- **Vendor and model coupling.** Is the provider swappable, or is the
+  architecture load-bearing on one vendor's proprietary orchestration?
+  Record the switching cost -- it is a d15 finding and usually Very High
+  complexity.
+
 ## Assessment modes
 
 - **Assessed** -- the solution exists and can be examined; produces a level

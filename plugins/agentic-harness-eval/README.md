@@ -7,8 +7,10 @@ reusable across teams and apps, not tied to any one audit.
 
 ## What's inside
 
-- `skills/evaluate-agentic-maturity/SKILL.md` — the canvas, the ladder, and
-  the workflow Claude follows when asked to assess an agentic app.
+- `skills/evaluate-agentic-maturity/SKILL.md` — the canvas, the ladder, the
+  workflow Claude follows when asked to assess an agentic app, and depth
+  probes for memory/state, retrieval/RAG and architecture (the three subjects
+  that most often sit at L2 while presenting as L4).
 - `server/server.py` + `server/canvas.json` — an MCP server (stdio, Python,
   built on the official `mcp` SDK) with tools to record and retrieve scores
   in a fixed JSON shape, so two different runs (or two different people)
