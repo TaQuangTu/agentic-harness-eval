@@ -45,3 +45,9 @@ score from memory of the canvas.
    verdict.
 6. Offer to call `export_markdown` for the full report once scoring is
    complete.
+7. Then point the user at the next step, because scoring stops here and the
+   client-facing deliverables are a separate job: `/health-check-artefacts`
+   builds the Word report and the single-file HTML scroll story from this run
+   record, using the `produce-health-check-artefacts` skill. Do not attempt to
+   write those artefacts by hand from this command — both are generated from
+   the run record so a number cannot be right in one and wrong in the other.

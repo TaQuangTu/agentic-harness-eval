@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+
+# Engagement content packs and their outputs. content-template/ is the stub
+# that ships; anything copied from it holds a real client's material and must
+# never be committed.
+content-*/
+!content-template/
+out/
+runs/

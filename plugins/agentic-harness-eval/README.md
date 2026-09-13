@@ -11,6 +11,16 @@ reusable across teams and apps, not tied to any one audit.
   workflow Claude follows when asked to assess an agentic app, and depth
   probes for memory/state, retrieval/RAG and architecture (the three subjects
   that most often sit at L2 while presenting as L4).
+- `skills/produce-health-check-artefacts/SKILL.md` — what happens after
+  scoring stops: building the Word report and the single-file HTML scroll
+  story from the run record, plus the method lessons those artefacts depend
+  on (the vocabulary-first sweep, the consistency gate, the scroll and
+  overlap constraints).
+- `engine/` — the generator behind that skill. `build_all.py` is the entry
+  point; `verify.py` is the consistency gate that fails the build rather than
+  shipping a stale number. Nothing here is engagement-specific.
+- `content-template/` — the per-engagement content pack. Copy it, rename it,
+  fill it in; the engine imports it by module name off `sys.path`.
 - `server/server.py` + `server/canvas.json` — an MCP server (stdio, Python,
   built on the official `mcp` SDK) with tools to record and retrieve scores
   in a fixed JSON shape, so two different runs (or two different people)
@@ -37,6 +47,15 @@ confusing "no solution name" symptom.
 | Command | Purpose |
 |---|---|
 | `/harness-eval [solution name] [version]` | Explicit entry point. Starts a new run (or resumes an existing one for the same solution/version via `list_runs`), pulls the canvas via `list_canvas`, then walks the scoring workflow: gates first, then the remaining dimensions, findings for every gap, `get_evaluation` for the scorecard and suggested verdict, `export_markdown` for the report. |
+| `/health-check-artefacts [run record or solution]` | The step after scoring. Builds the Word report and the single-file HTML scroll story from a finished run record, via `engine/build_all.py`, and refuses to ship if the consistency gate fails. Scores nothing. |
+
+The two are deliberately separate skills rather than one. Scoring runs over
+many sessions against the solution and writes the run record through the MCP
+tools; artefact building runs once at the end, reads that record, and touches
+Python and the filesystem instead. Keeping them apart means a scoring turn
+doesn't carry the build mechanics it can't use yet, and you can rebuild the
+deck repeatedly against an unchanged run record without dragging the canvas
+along.
 
 Prefer `/harness-eval` over the natural-language ask below — it's the
 discoverable, explicit way in and follows the workflow in a fixed order.

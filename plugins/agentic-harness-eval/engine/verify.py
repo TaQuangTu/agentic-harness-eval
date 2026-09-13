@@ -1,0 +1,595 @@
+"""Consistency gate over the generated artefacts.
+
+Nothing here re-derives a number from the artefacts and then trusts it. Each
+check counts the same thing twice, once from the run record and once from the
+markdown and the HTML, and fails when the two disagree. One PASS or FAIL line
+per check; a non-zero exit if anything failed.
+
+Run it on its own after a build, or let build_all.py run it as the last step:
+
+    python engine/verify.py --content content-x --run runs/x.json --out out
+"""
+import re
+import sys
+import zipfile
+
+import config
+import gen_report as gen
+
+import actions
+import brand
+import registers
+
+SEV_SLUG = {"critical": "Critical", "high": "High", "medium": "Medium",
+            "low": "Low"}
+
+RESULTS = []
+
+
+def check(name, ok, detail=""):
+    RESULTS.append((name, bool(ok), detail))
+    print("%-4s %s%s" % ("PASS" if ok else "FAIL", name,
+                         "" if ok else "  --  " + detail))
+
+
+def md_rows(md):
+    """(finding id, severity) for every finding detail block in the report.
+
+    The detail block, not the cluster summary table, is the report's per-finding
+    register: gen_report.details() writes one for every finding in every
+    cluster, whereas a cluster summary table only appears where the narrative
+    asks for one. So this is the report-side counterpart of the deck's cards.
+    """
+    return [(int(i), sev) for i, sev in
+            re.findall(u"^F-(\\d+)  \u00b7  (\\w+) Severity  \u00b7  ", md,
+                       re.M)]
+
+
+def md_table_rows(md):
+    """(cluster number, row number, finding id) per findings-table row."""
+    out = []
+    for line in md.split("\n"):
+        m = re.match(r"^\| (\d+)\.(\d+) \| F-(\d+) \|", line.strip())
+        if m:
+            out.append(tuple(int(g) for g in m.groups()))
+    return out
+
+
+def main():
+    md_path = config.out_path(brand.REPORT_BASENAME + ".md")
+    html_path = config.out_path(brand.DECK_BASENAME + ".html")
+    md = open(md_path, encoding="utf-8").read()
+    page = open(html_path, encoding="utf-8").read()
+
+    ids = set(int(k) for k in gen.FINDINGS)
+
+    # 1. Unresolved markers in either artefact.
+    for label, text in (("report", md), ("deck", page)):
+        left = re.findall(r"\{\{[A-Z0-9_]{2,}\}\}", text)
+        check("no unresolved {{MARKER}} in the %s" % label, not left,
+              "%d found, first %s" % (len(left), left[0] if left else ""))
+
+    # 2. Every F-n, D-n and A-n reference resolves to a register row.
+    dep_ids = set(int(d[0][2:]) for d in registers.DEPENDENCIES)
+    asm_ids = set(int(a[0][2:]) for a in registers.ASSUMPTIONS)
+    for label, text in (("report", md), ("deck", page)):
+        for prefix, known, what in (("F", ids, "findings"),
+                                    ("D", dep_ids, "dependencies"),
+                                    ("A", asm_ids, "assumptions")):
+            cited = set(int(n) for n in
+                        re.findall(r"\b%s-0*(\d+)\b" % prefix, text))
+            stray = sorted(cited - known)
+            check("every %s-n in the %s is a real row (%s)"
+                  % (prefix, label, what), not stray, "out of range: %r" % stray)
+
+    # 3. Every finding carries an action. (gen_report raises on import if not,
+    #    so reaching here already proves it; stated as a check anyway.)
+    missing = sorted(i for i in ids if i not in actions.ACTION)
+    check("every finding has an ACTION in the content pack", not missing,
+          "no action for %r" % missing)
+
+    # 4. Finding count: run record against what each artefact actually carries.
+    cited_md = set(i for i, _ in md_rows(md))
+    check("the report carries a detail block for all %d findings" % len(ids),
+          cited_md == ids, "report %d, run record %d, difference %r"
+          % (len(cited_md), len(ids), sorted(ids ^ cited_md)))
+
+    # 4b. A cluster the narrative does not tabulate is an editorial choice, so
+    #     it is not checked. A cluster it tabulates half of is a bug.
+    tabled = md_table_rows(md)
+    for n, cluster in enumerate(gen.CLUSTERS, start=1):
+        want = [int(f["finding_id"]) for f in gen.cluster_findings(cluster)]
+        got = [fid for c, _, fid in tabled if c == n]
+        if not got:
+            continue
+        check("the %s findings table carries all %d of its rows"
+              % (cluster, len(want)), got == want,
+              "table %r vs run record %r" % (got, want))
+
+    cards = re.findall(r'<details class="fcard s-\w+" id="f(\d+)" '
+                       r'data-sev="([a-z]+)"', page)
+    cited_html = set(int(i) for i, _ in cards)
+    check("the deck register carries all %d findings" % len(ids),
+          cited_html == ids, "deck %d, run record %d, difference %r"
+          % (len(cited_html), len(ids), sorted(ids ^ cited_html)))
+
+    # 5. Severity totals, counted three independent ways.
+    def tally(pairs):
+        out = {}
+        for _, sev in pairs:
+            out[sev] = out.get(sev, 0) + 1
+        return out
+
+    from_run = tally((i, f["severity"]) for i, f in gen.FINDINGS.items())
+    from_md = tally(md_rows(md))
+    from_html = tally((i, SEV_SLUG.get(s, s)) for i, s in cards)
+    check("severity totals agree: run record and report",
+          from_run == from_md, "run %r vs report %r" % (from_run, from_md))
+    check("severity totals agree: run record and deck",
+          from_run == from_html, "run %r vs deck %r" % (from_run, from_html))
+
+    counts = gen.counts()
+    check("the report's own Critical count matches the run record",
+          from_run.get("Critical", 0) == counts["N_CRITICAL"],
+          "%r vs %r" % (from_run.get("Critical", 0), counts["N_CRITICAL"]))
+
+    # 6. The verdict is a single human judgement and is stated once.
+    import deck_text
+    n = page.count(deck_text.VERDICT)
+    check("the verdict is stated exactly once in the deck", n == 1,
+          "found %d times" % n)
+
+    # 7. The deck is explained. The first reviewer's note on this instrument
+    #    was that it is not: you land on a grid of tiles or a table and are
+    #    never told what you are looking at. Two rules fixed it and both are
+    #    gated, because both are easy to forget on the next frame someone adds.
+    #
+    # Slice into whole frames first. Searching the document for id="<slug>"
+    # finds the nav palette entry near the top of the body before it finds the
+    # frame, then reads forward into a neighbouring frame - which reported two
+    # explained frames as cold. Slice, then match.
+    frames = []
+    for b in re.split(r'(?=<section class="hf)', page):
+        m = re.match(r'<section class="hf( opens)?" id="([^"]+)" '
+                     r'data-section="([^"]+)"', b)
+        if m:
+            frames.append((bool(m.group(1)), m.group(2), m.group(3), b))
+    check("frame slicing found hyperframes to check", len(frames) > 1,
+          "sliced %d" % len(frames))
+
+    # 7a. No frame opens cold. The cover is exempt: it is a title card and is
+    #     built with plain=True, so it has no head block at all.
+    cold = [fid for _, fid, _, blob in frames
+            if fid != "cover" and '<p class="lede">' not in blob]
+    check("no frame opens without a lede explaining it (%d frames)"
+          % len(frames), not cold, "unexplained: %s" % ", ".join(cold))
+
+    # 7b. Every part introduces itself. A reader five minutes into a long
+    #     scroll needs to be told when the subject has changed and what the
+    #     new part is for. The first section carries the cover, so it opens
+    #     the deck rather than needing a band.
+    sec_order = []
+    for _, _, sec, _ in frames:
+        if sec not in sec_order:
+            sec_order.append(sec)
+    bands = re.findall(r'<div class="secband">[\s\S]*?<h3>([^<]*?) <span>',
+                       page)
+    check("every section after the first opens with a band (%d of %d)"
+          % (len(bands), len(sec_order) - 1), bands == sec_order[1:],
+          "got %r, want %r" % (bands, sec_order[1:]))
+    check("section bands say what the part is for",
+          page.count('<p class="small use">') == len(sec_order) - 1)
+
+    # 7c. A band must be the first thing in its frame, before the frame's own
+    #     eyebrow, or it reads as a footnote to the previous subject.
+    misplaced = [fid for opens, fid, _, blob in frames
+                 if opens and not re.search(
+                     r'<div class="hfin"><div class="secband">', blob)]
+    check("section bands sit at the top of their frame", not misplaced,
+          "misplaced: %s" % ", ".join(misplaced))
+
+    # 8. Deck scroll cost. Three defects made this deck feel laggy on a
+    #    reviewer's machine. Each was measured, each was removed, and each
+    #    gets a check, because all three are the kind of thing reintroduced
+    #    by someone adding one more nice touch.
+    #
+    # 8a. Pinned frames. Four frames stuck to the top for two-odd viewports
+    #     each, reserving 8.4 viewports of scroll in which nothing moved, and
+    #     a guard demoted any pinned frame taller than the viewport, so the
+    #     deck laid out differently at 1440x1000 and at 1512x830.
+    for token in ("hfstick", "hf pin", "--steps", "flowed"):
+        check("no pinned-frame machinery left in the deck (%s)" % token,
+              token not in page)
+
+    # 8b. A forced synchronous layout on every scroll frame. The scroll
+    #     handler read document.scrollHeight to decide whether its cached
+    #     offsets were stale, which makes the browser flush layout for a
+    #     40,000px document before it can answer - sixty times a second.
+    #     Strip /* */ comments first, or this matches the comment that
+    #     explains the fix and fails precisely because the bug was documented.
+    code = re.sub(r"/\*[\s\S]*?\*/", "", page)
+    hot = re.search(r"function latchPassed[\s\S]{0,600}?\n  \}", code)
+    check("scroll handler never reads scrollHeight",
+          hot and "scrollHeight" not in hot.group(0),
+          "forced layout in the scroll hot path")
+    check("reflow invalidation is observed, not polled",
+          "ResizeObserver" in page)
+
+    # 8c. Animations that never end. Three blurred orbs up to 749px and a
+    #     60vw masked conic gradient looped forever, so the compositor never
+    #     reached idle while the tab was open, scrolling or not. The two
+    #     allowed survivors are a few px each: the header status dot and the
+    #     scroll cue.
+    inf = re.findall(r"animation:[^;}]*\binfinite\b[^;}]*", page)
+    bad = [a for a in inf if not re.search(r"\b(pulse|cuerun)\b", a)]
+    check("no infinite animation on a large or blurred layer", not bad,
+          "; ".join(a[:70] for a in bad))
+
+    # backdrop-filter is the expensive one. Count live declarations only:
+    # raw occurrences include the -webkit- twin, the print resets that switch
+    # it off, and the comments explaining why it is not used more widely.
+    # Counting those scored 13 for 4 real elements.
+    bf = [m for m in re.findall(r"(?<!-)\bbackdrop-filter:\s*([a-z(]+)", page)
+          if m != "none"]
+    check("live backdrop-filter rules kept under 10", len(bf) < 10,
+          "found %d" % len(bf))
+
+    # 9. Padding. A frame that reserves a whole viewport for four lines is
+    #    what makes a deck feel padded, so the height floor stays under one.
+    #    And the four-stat row used to wrap 3 + 1 and orphan its last figure,
+    #    so stat rows are an explicit grid where no row length can orphan.
+    # Both sides are space-stripped: calc() needs spaces around its operators
+    # to be valid CSS, so the needle has to lose them too.
+    tight = page.replace(" ", "")
+    check("frame height floor is under a full viewport",
+          "min-height:calc(78svh-62px)" in tight)
+    check("stat rows are an explicit grid, not a wrapping flex line",
+          ".row:has(>.stat){display:grid" in tight)
+
+    # 10. Navigation. All measured at 1097x583, which is what a 1920x1080
+    #     laptop reports at the Windows 11 default 175% scaling - the common
+    #     case, not an edge one. These assert the mechanism is present, not
+    #     that the arithmetic still holds, so re-measure when the frame count
+    #     or the section names change.
+    flat = tight.replace("\n", "")
+
+    # 10a. The tick rail is one tick per frame, fixed and vertically centred,
+    #      so the frame count sets its height. At 32 frames the old fixed
+    #      9px/6px metrics came to 618px in a 583px viewport: the first and
+    #      last ticks ran off screen and could not be clicked. vh metrics fit
+    #      any height; the clamp ceilings leave a tall screen unchanged.
+    check("tick rail is sized in vh so it fits a short viewport",
+          "gap:clamp(2px,.8vh,6px)" in flat
+          and "height:clamp(6px,1.1vh,9px)" in flat,
+          "tick rail is back on fixed px metrics")
+
+    # 10b. The rail's container box is 60px wide and full height, so without
+    #      pointer-events:none it swallows hovers and clicks over the left
+    #      edge of the text column.
+    m = re.search(r"#prog\{[^}]*\}", page)
+    check("tick rail container does not swallow pointer events over the text",
+          m and "pointer-events:none" in m.group(0))
+
+    # 10c. The text column has to clear the rail. --pad is 3.4vw, which only
+    #      exceeds the rail's 60px above ~1765px, so the rail overlapped text
+    #      on essentially every laptop: at 1097 text started at x=37 and the
+    #      rail reached x=60.
+    check("text column is given a gutter that clears the tick rail",
+          "--pad:max(4.75rem,3.4vw)" in flat)
+
+    # 10d. #rail is overflow:hidden, so when the header runs out of room it
+    #      drops its last section silently - the ninth vanished at 1097 with
+    #      nothing on screen saying it existed. Room is made by dropping the
+    #      frame label, the redundant one: the rail already marks the current
+    #      section and the frame's h2 is on screen saying the same words.
+    check("header drops the redundant label before the section rail can clip",
+          "@media(max-width:1400px){#head.where{display:none}" in flat)
+
+    # 10e. The gutter widening was first scoped to 1025-1420, reasoning that a
+    #      wider viewport centres the --col column clear of the rail. True of
+    #      frames that use --col, false of every frame that pads .hfin
+    #      directly - the cover among them. At 1918 the clamp ceiling gave a
+    #      54px gutter against a 60px rail.
+    check("the rail gutter holds at every width the rail is drawn at",
+          "@media(min-width:1025px){:root{--pad:max(4.75rem,3.4vw)}" in flat,
+          "the gutter is scoped to a width band again")
+
+    # ------------------------------------------------- 11. nothing overlaps
+    # Four mechanisms, one symptom. Each of these shipped, and each came back
+    # from review as "overlapping sections", so each gets its own check.
+
+    # 11z. THE CHECK THAT CATCHES THE OTHER CHECKS LYING. Read it first.
+    #      A comment edit once left an unmatched */ above #cover>.hfin. The
+    #      prose after it was not CSS, the parser discarded input until it
+    #      could resynchronise, and the entire #cover>.hfin block was
+    #      dropped - so .hf>.hfin's padding SHORTHAND silently reset
+    #      padding-bottom and the cover's headline figures went back under
+    #      the scroll cue.
+    #
+    #      Every substring gate in this section still passed, because the
+    #      text was in the file. A text-matching verifier cannot see the
+    #      difference between CSS that is present and CSS that is applied.
+    #      Balanced delimiters is the cheapest thing that can: an odd count
+    #      means at least one rule after the break is not being parsed.
+    css = page.split("<style>", 1)[-1].split("</style>", 1)[0]
+    n_open, n_close = css.count("/*"), css.count("*/")
+    check("every CSS comment is closed exactly once",
+          n_open == n_close,
+          "%d opened, %d closed - rules after the mismatch will not parse"
+          % (n_open, n_close))
+    check("no comment prose escapes into the CSS between rules",
+          not re.search(r"\*/\s*\n\s+[A-Za-z][a-z]+ [a-z]", css),
+          "a line of prose sits outside a comment; the next rule is eaten")
+
+    # 11a. THE STICKY SCROLLPORT TRAP, and the reason this section exists.
+    #      overflow:hidden was on table.matrix for the 14px radius. Any
+    #      overflow other than visible makes an element a scrollport, and a
+    #      sticky descendant resolves against its NEAREST scrollport - so
+    #      thead{top:62px} pinned itself 62px below the TABLE's own top,
+    #      permanently, at every scroll position. Measured: thead top minus
+    #      table top was a constant +62 while row 1 sat at +35, putting the
+    #      header row under row 1 and over row 2 in every cluster table.
+    #      clip-path rounds the corners without creating a scrollport.
+    m = re.search(r"table\.matrix\{[^}]*\}", flat)
+    check("the dimension table rounds its corners without becoming a "
+          "scrollport",
+          m and "clip-path:inset(0round14px)" in m.group(0)
+          and "overflow:hidden" not in m.group(0),
+          "table.matrix is back on overflow:hidden - its sticky header will "
+          "detach from the viewport and paint over the rows")
+
+    # 11b. The findings list is the one scrollbox with a sticky panel above
+    #      it, so a fraction of the viewport cannot size it: pinned filters
+    #      at 62px plus a 204px panel put the list top at 266, and a 62vh
+    #      (361px) list then ended at 627 in a 583px viewport. It could not
+    #      fit on screen at any scroll position - measured 0 cards visible.
+    check("the findings list is sized against the space the filters leave",
+          "#flist{max-height:max(220px,calc(100svh-62px-var(--fh,190px)"
+          "-1.1rem))}" in flat,
+          "the findings list is back on a blunt viewport fraction")
+    check("the filter panel publishes its measured height for that "
+          "subtraction",
+          "--fh" in page and "ResizeObserver(measFh)" in flat)
+
+    # 11b-ii. A register that lists every problem and hides every remedy
+    #      behind a disclosure reads as a list of complaints - the reader
+    #      must open all of them to learn that each one has an answer. The
+    #      one-line imperative belongs on the closed card. And it must be the
+    #      SAME string the opened card carries: two sources for one
+    #      instruction is how the two of them drift apart.
+    n_ffix = page.count('<div class="ffix">')
+    n_card = page.count('<details class="fcard')
+    check("every closed finding card states its fix without being opened",
+          n_ffix == n_card == len(ids),
+          "%d fix lines, %d cards, %d findings"
+          % (n_ffix, n_card, len(ids)))
+    pairs = re.findall(
+        r'<div class="ffix"><b>Fix</b> (.*?)</div>.*?'
+        r'<div class="act"><b>Action:</b> (.*?)\. <span class="tiny">',
+        page, re.S)
+    check("a card's fix line and its action line are one string, not two",
+          len(pairs) == len(ids) and all(a == b for a, b in pairs),
+          "%d pairs matched, %d differ"
+          % (len(pairs), sum(1 for a, b in pairs if a != b)))
+
+    # 11c. The bottom of the viewport is not empty: the scroll cue, the
+    #      confidentiality line and the find button are all fixed and live in
+    #      it. The cover was 733px of content in a 583px viewport, so the
+    #      last 150px of scroll slid the headline figures underneath them.
+    #
+    #      The reserve must be MEASURED, not written as a constant. Two
+    #      rem-valued guesses shipped and both were wrong, because the cue is
+    #      sized in px and the footer in rem while the reserve was in rem:
+    #      correct at the one viewport its author had open and wrong at every
+    #      other. --botchrome is published from the live rects, exactly the
+    #      way --fh already is for the filter panel.
+    #      The scroll cue is in the reserve but not in the measurement. It
+    #      is positioned by --botchrome, so measuring its position would make
+    #      the value chase itself - but its HEIGHT does not depend on its
+    #      position, so --cueh is published separately and added here.
+    #      Leaving it out put the cover's headline figure under the cue at
+    #      360x640.
+    m = re.search(r"#cover>\.hfin\{[^}]*\}", flat)
+    check("the cover reserves the strip the fixed bottom chrome occupies",
+          m and "padding-bottom:calc(var(--botchrome,96px)"
+                "+var(--cueh,34px)+1.9rem)" in m.group(0),
+          "the reserve is back to a constant somebody chose")
+    check("the reserve clears the scroll cue as well as the band",
+          "--cueh" in page and "offsetHeight" in flat,
+          "--cueh is not published, so the cue's strip is unreserved")
+    #      The measured set is the footer band and the find button, and it
+    #      must NOT include the scroll cue. The cue is POSITIONED by
+    #      --botchrome, so letting it also define --botchrome makes the value
+    #      chase itself: each measurement pushes the cue up, which raises the
+    #      next measurement. Excluding it is the fix, so the exclusion is what
+    #      gets gated. NB: flat has had every space removed, so the
+    #      declaration reads "varbotEls".
+    m_bot = re.search(r"varbotEls=\[(.*?)\];", flat, re.S)
+    check("the reserve is measured from the fixed chrome, not written down",
+          "--botchrome" in page and "measBot" in flat and m_bot
+          and "getElementById('foot')" in m_bot.group(1)
+          and "getElementById('find')" in m_bot.group(1),
+          "nothing publishes --botchrome, so the fallback is the only value")
+    check("the element positioned by the reserve does not also define it",
+          m_bot and "getElementById('cue')" not in m_bot.group(1),
+          "#cue is back in botEls, so --botchrome chases its own value")
+    #      And the cover must FIT, or a centred flex box overflows both ends
+    #      and no bottom reserve helps. Two tiers, because one had a cliff:
+    #      below 760 the content was 469px and above it 675px, so an 800px
+    #      window rendered the full-size cover into 580px of space. The
+    #      boundaries are 860 and 660, and the width floor is 761 so that a
+    #      window exactly 1024 wide is not left with neither tier.
+    check("the cover is also sized for a short viewport, not width alone",
+          "@media(min-width:761px)and(max-height:860px){#cover" in flat
+          and "@media(min-width:761px)and(max-height:660px){#cover" in flat,
+          "a cover height tier is missing or is gated above 1024px again")
+    check("a centred cover cannot lose its own title off the top",
+          m and "justify-content:safecenter" in m.group(0),
+          "plain centring clips the kicker under the header on overflow")
+
+    # 11d. #foot is fixed, so it crosses body text at some scroll position on
+    #      every frame. The first version said "no layout avoids that" and
+    #      shipped a rounded translucent pill floating in the text column,
+    #      blurred behind so it would read as chrome. It did not: at 0.82
+    #      alpha the paragraph showed through it, and a reader screenshotted
+    #      exactly that as an overlap defect.
+    #
+    #      The comment was wrong. A layout DOES avoid it: dock the line to
+    #      the viewport edge as a full-bleed opaque band, the same shape as
+    #      the header at the top. An edge band reads as furniture rather than
+    #      as content, and it can be reserved against, which a floating
+    #      island cannot.
+    #
+    #      So the gate is geometric, not cosmetic. Full width, on the bottom
+    #      edge, opaque, click-through. And NOT a pill: no border-radius, and
+    #      no blur standing in for opacity.
+    m = re.search(r"#foot\{[^}]*\}", flat)
+    foot = m.group(0) if m else ""
+    check("the fixed confidentiality line is a full-bleed edge band, "
+          "not a pill",
+          all(s in foot for s in ("position:fixed", "left:0", "right:0",
+                                  "bottom:0", "background:linear-gradient("))
+          and "border-radius" not in foot,
+          "#foot floats in the text column again, so it crosses the "
+          "paragraph it sits over instead of bounding it")
+    check("the fixed confidentiality line is click-through and opaque",
+          "pointer-events:none" in foot and "backdrop-filter" not in foot,
+          "either it eats clicks on the text beneath it, or it is "
+          "translucent and blurred - which is what a reader reported")
+    #      The find button is docked into that same band rather than floating
+    #      beside it, so the bottom chrome is one strip and not two objects.
+    m = re.search(r"#find\{[^}]*\}", flat)
+    check("the search affordance is docked into the bottom band",
+          m and "position:fixed" in m.group(0) and "bottom:4px" in m.group(0),
+          "#find has floated back out of the band")
+
+    # 11e. The enforcement ladder is the one instrument every score is
+    #      produced by, so a reader who cannot follow it cannot use any other
+    #      frame. It shipped as five rows of unlabelled columns whose fourth
+    #      column answered a question that was never printed.
+    check("the ladder columns are labelled and share one column definition",
+          "--ladder-cols:" in flat
+          and flat.count("grid-template-columns:var(--ladder-cols)") >= 2
+          and '<div class="rungkey">' in page,
+          "the rungs have no heading row, or the headings set their own "
+          "columns and will drift out of alignment")
+    check("every rung answers the enforcement question in plain words",
+          len(re.findall(r'class="rung[ "]', page)) == 5
+          and page.count('<div class="en">') == 5,
+          "%d rungs, %d enforcement cells"
+          % (len(re.findall(r'class="rung[ "]', page)),
+             page.count('<div class="en">')))
+    #      And one control is walked up three levels, because the common
+    #      misreading is that the levels are five different controls rather
+    #      than five answers about one. That example is the content pack's,
+    #      since it only works if the sentence is about their own solution.
+    check("the deck works one control through three levels",
+          '<div class="worked">' in page
+          and len(re.findall(r'<li><span class="wl">', page)) == 3,
+          "the worked example is missing or is not three levels")
+    check("gating dimensions are defined where they are used",
+          "gatingdimensionisoneofthe" in flat,
+          "the frame counts the gates without saying why they stop a "
+          "release")
+
+    # Word divides a table equally between its columns unless told otherwise,
+    # and equal is only ever right by accident: a column holding "L1" got the
+    # same width as one holding a 150-character sentence. Word also discards
+    # explicit widths unless the layout is declared fixed, so both halves are
+    # checked - that the widths were set, and that they were not then ignored.
+    with zipfile.ZipFile(config.out_path(brand.REPORT_BASENAME + ".docx")) as z:
+        doc = z.read("word/document.xml").decode("utf-8")
+    tbls = re.findall(r"<w:tbl>.*?</w:tbl>", doc, re.S)
+    unfixed = [t for t in tbls if 'w:tblLayout w:type="fixed"' not in t]
+    check("every docx table is laid out to widths we chose, not Word's",
+          tbls and not unfixed,
+          "%d of %d tables would be re-laid out by Word, discarding the widths"
+          % (len(unfixed), len(tbls)))
+    widest = max((max(int(w) for w in cols) / min(int(w) for w in cols)
+                  for cols in (re.findall(r'<w:gridCol w:w="(\d+)"', t)
+                               for t in tbls) if cols), default=0)
+    check("at least one docx table is sized to its content, not evenly",
+          widest > 1.5,
+          "every table's columns are within 1.5x of each other, which is what "
+          "equal widths look like - size_columns is not being called")
+
+    # The gate above only asserts a lede EXISTS, which is easy to satisfy badly:
+    # reading all 32 end to end found one lede pasted verbatim onto a second frame
+    # and three cluster frames sharing a sentence. The fix was to derive each one
+    # from the run record, and this is the gate that keeps it fixed - the same
+    # sentence appearing twice means one of the two frames is not being explained,
+    # it is being padded. The plugin engine reintroduced exactly this by reusing
+    # CHAIN_LEDE on both the instrument frame and the cluster frame.
+    _ledes = [re.sub(r"<[^>]+>", "", m).strip()
+              for m in re.findall(r'<p class="lede">(.*?)</p>', page, re.S)]
+    _dupes = sorted(set(l for l in _ledes if len(l) > 60 and _ledes.count(l) > 1))
+    check("no two frames are explained by the same sentence",
+          not _dupes,
+          "; ".join("%dx %r" % (_ledes.count(d), d[:70]) for d in _dupes))
+
+    # -------------------------------------------------------- discipline ---
+    # A backlog is unplannable until you know which skill set each item needs,
+    # so full coverage is gated the same way ACTION is. The second check is
+    # the one with teeth: if every finding routes to one discipline the field
+    # is decoration, not routing, and someone has tagged on autopilot.
+    _undisc = [k for k in gen.FINDINGS if int(k) not in gen.DISCIPLINE]
+    check("every finding says which discipline does the work",
+          not _undisc,
+          "%d findings have no DISCIPLINE in actions.py: %s"
+          % (len(_undisc), ", ".join("F-" + k for k in _undisc[:8])))
+    _dset = set(gen.DISCIPLINE[int(k)] for k in gen.FINDINGS)
+    check("the discipline split actually discriminates",
+          len(_dset) >= 3,
+          "all %d findings fall in %d discipline(s) (%s) - a field that does "
+          "not split the backlog is not routing it"
+          % (len(gen.FINDINGS), len(_dset), ", ".join(sorted(_dset))))
+    import gen_deck
+    _known = set(gen_deck.DISCIPLINE_LABEL)
+    check("no finding is routed to a discipline the engine cannot label",
+          _dset <= _known,
+          "unknown discipline(s): %s" % ", ".join(sorted(_dset - _known)))
+
+    # ---------------------------------------------------------- escaping ---
+    # We quote the subject system's own strings at length: prompt text, site
+    # property defaults, error messages, entity names. If any of that reaches
+    # the artefact unescaped, then auditing a system that contains a hostile
+    # string means executing it in the browser of whoever reads the report.
+    #
+    # These are active probes rather than pattern matches over the output,
+    # because the defect is an absence and you cannot grep for an absence.
+    # Each renders a component with a payload and asserts the payload came
+    # back inert - negative controls in the same sense as the overlap probe.
+    import diagrams
+    BREAKOUT = '"><script>alert(1)</script>'
+    _svgs = [
+        diagrams.flow([(0, BREAKOUT, BREAKOUT, [(BREAKOUT, BREAKOUT)])],
+                      [(0, BREAKOUT, BREAKOUT)], [(0, BREAKOUT, BREAKOUT)],
+                      BREAKOUT),
+        diagrams.sequence([(BREAKOUT, "ok", BREAKOUT, BREAKOUT)],
+                          {"ok": BREAKOUT}, BREAKOUT),
+    ]
+    check("a hostile string in diagram data cannot break out of the SVG",
+          not any("<script>" in s for s in _svgs),
+          "an unescaped interpolation let a payload close its attribute and "
+          "open a live script node - every text node and every aria-label in "
+          "diagrams.py must go through _x()")
+
+    # Assert the property on the built file too, not just the generator. The
+    # deck ships exactly one inline script block and no element-level
+    # handlers, so an on*= attribute anywhere else came from content.
+    _body = re.sub(r"<(script|style)\b.*?</\1>", "", page, flags=re.S | re.I)
+    _stray = re.findall(r"<\s*(?:script|img|svg|iframe|object|body)\b[^>]*?\s"
+                        r"on[a-z]+\s*=", _body, re.I)
+    check("no event handler reached the deck from content",
+          not _stray,
+          "%d inline event handlers in the deck body, outside the one script "
+          "block we emit - these came from interpolated content" % len(_stray))
+
+    failed = [name for name, ok, _ in RESULTS if not ok]
+    print("%d checks, %d passed, %d failed"
+          % (len(RESULTS), len(RESULTS) - len(failed), len(failed)))
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

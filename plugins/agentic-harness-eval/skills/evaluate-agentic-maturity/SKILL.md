@@ -303,3 +303,11 @@ owner per agent.
 - Severity and finding legitimacy stay a human call -- the tools compute
   score aggregation and the mechanical verdict, never severity itself.
 - L5 is directional only. Don't score toward it as a target.
+
+## After scoring
+
+This skill ends at a complete run record. The client-facing deliverables are a
+separate job with a separate skill: `produce-health-check-artefacts` (command
+`/health-check-artefacts`) generates the Word report and the single-file HTML
+scroll story from that record, so the two cannot disagree about a number. Hand
+over to it rather than writing either artefact by hand.
