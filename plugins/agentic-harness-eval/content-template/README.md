@@ -5,8 +5,8 @@ never changes.
 
 ```
 cp -r content-template content-<engagement>
-python engine/build_all.py --content content-<engagement> \
-                           --run runs/<engagement>.json --out out
+uv run --with python-docx python engine/build_all.py \
+    --content content-<engagement> --run runs/<engagement>.json --out out
 ```
 
 The engine finds the pack from `--content`, or from the `CONTENT_DIR`

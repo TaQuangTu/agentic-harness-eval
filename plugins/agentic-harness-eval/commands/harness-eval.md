@@ -34,9 +34,10 @@ score from memory of the canvas.
    assessment mode, and a one-line evidence note. If evidence for a dimension
    genuinely isn't available, mark it Not assessed rather than guessing a
    low score. Apply the skill's depth probes for memory/state, retrieval and
-   architecture while scoring dimensions 2, 3, 11 and 13, routing what they
-   surface to the dimensions named there. Settle applicability first — a
-   deliberately stateless or retrieval-free design is not automatically L1.
+   architecture while scoring dimensions 2, 3, 7, 11, 13 and 16, routing what
+   they surface to the dimensions named in each block rather than parking it
+   all on one. Settle applicability first — a deliberately stateless or
+   retrieval-free design is not automatically L1.
 4. For every dimension scoring below its target level, call `record_finding`
    with the Description/Note/Recommendation structure, severity, complexity,
    and the gate flag.

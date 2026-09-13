@@ -144,27 +144,36 @@ Absent is not the same as immature:
   substring validation of a quoted snippet is a real L4 control and should
   be credited where found.
 
-### Architecture -- d11 and d13, with vendor coupling to d15 and d12
+### Architecture -- d7, d11, d13 and d16, with vendor coupling to d15 and d12
+
+Route by what the answer is about, not by calling it all "architecture":
+**d7 Architectural Governance & Business Rules** takes the rationale questions
+(was an agent warranted, was the split justified); **d11 Workflow & Process**
+takes how the orchestration actually runs; **d13 Inter-Agent Communication &
+Delegation** is the gate and takes the authentication surface between agents;
+**d16 Reliability & Operations** takes idempotency, retry safety and failure
+isolation.
 
 - **Was an agent warranted at all?** The most valuable and most-skipped
   question. If the work is deterministic, a workflow with an LLM at one
   step is cheaper, testable and auditable; an agent chosen for a
   deterministic task imports every risk in this canvas for no benefit.
   Record the answer even when it is yes -- absence of a stated rationale
-  is itself a d11 finding.
+  is itself a d7 finding, because it is a governance gap rather than a
+  workflow one.
 - **Single agent versus multi-agent, justified.** Multi-agent multiplies
   d13's authentication surface. If agents were split for narrative rather
   than for isolation or scale, say so; if they were split for genuine
   failure isolation, credit it.
-- **Idempotency and retry safety.** What happens when a step is retried
-  after a partial write, or a duplicate event arrives? An orchestrator
-  that retries a non-idempotent side effect is Critical by the anchor test
-  (irreversible, and nobody finds out).
-- **Failure isolation.** Does one failing tool, agent or provider degrade
-  the run or stop the system? Look for bulkheads, timeouts and defined
-  fallback behaviour per dependency, and for handlers that swallow -- a
-  catch-all that logs and continues converts a hard failure into a silent
-  wrong answer, which is worse.
+- **Idempotency and retry safety (d16).** What happens when a step is
+  retried after a partial write, or a duplicate event arrives? An
+  orchestrator that retries a non-idempotent side effect is Critical by the
+  anchor test (irreversible, and nobody finds out).
+- **Failure isolation (d16).** Does one failing tool, agent or provider
+  degrade the run or stop the system? Look for bulkheads, timeouts and
+  defined fallback behaviour per dependency, and for handlers that swallow
+  -- a catch-all that logs and continues converts a hard failure into a
+  silent wrong answer, which is worse.
 - **Reproducibility of a single execution.** Can one past run be replayed:
   pinned model version, sampling parameters, prompt version, retrieved
   context and tool responses all recoverable and joined to that execution?

@@ -64,11 +64,17 @@ of the reference report.
 ## 3. Build
 
 ```
-python engine/build_all.py --content content/ --run runs/<run-id>.json --out out/
+uv run --with python-docx python engine/build_all.py \
+    --content content/ --run runs/<run-id>.json --out out/
 ```
 
 The entry point enforces the order — report markdown, docx, deck html, verify.
 Do not run the stages by hand to skip one.
+
+`python-docx` is the only third-party dependency. The HTML deck needs nothing
+beyond the standard library, but `build_all` imports the docx stage at module
+level, so run it with `--with` rather than bare `python` or the deck will not
+build either.
 
 ## 4. The gate decides, not your reading of the output
 

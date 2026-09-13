@@ -66,8 +66,15 @@ instead.
 ## The build
 
 ```
-python engine/build_all.py --content content/ --run runs/<run-id>.json --out out/
+uv run --with python-docx python engine/build_all.py \
+    --content content/ --run runs/<run-id>.json --out out/
 ```
+
+`python-docx` is the only third-party dependency and only the Word half needs
+it. The deck is pure standard library and embeds every asset. But `build_all`
+imports `build_docx` at module level, so without it nothing builds -- hence
+`--with`, which matches how the MCP server already gets `mcp` and needs no
+separate install step.
 
 Order matters and the entry point enforces it:
 
@@ -580,7 +587,14 @@ that was not filled in.
    and who can close it.
 8. Fill `content/diagram_data.py` — the pipeline stages, the external feeds, the
    control gaps, the sequence. The radar needs nothing; it reads the run record.
-9. `python engine/build_all.py`. Fix whatever the gate says.
+9. `uv run --with python-docx python engine/build_all.py`. Fix whatever the
+   gate says.
+
+`content-template/` ships with `report_template.docx`, the PhoenixDX report
+template `brand.DOCX_TEMPLATE` resolves to. Copying the pack carries it along,
+so the Word build works from a clean checkout. Point `DOCX_TEMPLATE` at an
+absolute path only if an engagement needs a different template, and never at a
+path outside the repository -- that is how the template went missing before.
 
 Everything under `content/` is per-engagement. Nothing under `engine/` should
 ever mention the client, the solution or a number. If you find yourself editing
