@@ -1,0 +1,15 @@
+# Engine dependencies (the artefact build, not the MCP server).
+#
+# Only the Word half needs anything. The HTML deck is pure standard library
+# and embeds every asset, so it builds with nothing installed -- but
+# engine/build_all.py imports build_docx at module level, so in practice the
+# whole build needs this one package.
+#
+# The documented invocation is:
+#
+#     uv run --with python-docx python engine/build_all.py ...
+#
+# which needs no separate install step and matches how the MCP server already
+# gets its own dependency. This file is the declaration for anyone who would
+# rather install into an environment.
+python-docx>=1.1.0

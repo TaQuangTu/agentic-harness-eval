@@ -33,7 +33,11 @@ score from memory of the canvas.
    available for evidence, then call `record_score` with level, confidence,
    assessment mode, and a one-line evidence note. If evidence for a dimension
    genuinely isn't available, mark it Not assessed rather than guessing a
-   low score.
+   low score. Apply the skill's depth probes for memory/state, retrieval and
+   architecture while scoring dimensions 2, 3, 7, 11, 13 and 16, routing what
+   they surface to the dimensions named in each block rather than parking it
+   all on one. Settle applicability first — a deliberately stateless or
+   retrieval-free design is not automatically L1.
 4. For every dimension scoring below its target level, call `record_finding`
    with the Description/Note/Recommendation structure, severity, complexity,
    and the gate flag.
@@ -42,3 +46,9 @@ score from memory of the canvas.
    verdict.
 6. Offer to call `export_markdown` for the full report once scoring is
    complete.
+7. Then point the user at the next step, because scoring stops here and the
+   client-facing deliverables are a separate job: `/health-check-artefacts`
+   builds the Word report and the single-file HTML scroll story from this run
+   record, using the `produce-health-check-artefacts` skill. Do not attempt to
+   write those artefacts by hand from this command — both are generated from
+   the run record so a number cannot be right in one and wrong in the other.
