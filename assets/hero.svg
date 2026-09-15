@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="440" viewBox="0 0 1280 440" role="img">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+  <stop offset="0" stop-color="#070A20"/>
+  <stop offset="0.55" stop-color="#0B1030"/>
+  <stop offset="1" stop-color="#101A45"/>
+</linearGradient>
+<linearGradient id="rule" x1="0" y1="0" x2="1" y2="0">
+  <stop offset="0" stop-color="#84D3FF"/>
+  <stop offset="1" stop-color="#84D3FF" stop-opacity="0"/>
+</linearGradient>
+</defs>
+<rect x="0" y="0" width="1280" height="440" rx="0" fill="url(#bg)"/>
+<rect x="0" y="0" width="1280" height="5" rx="0" fill="#84D3FF"/>
+<text x="64" y="74" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12" font-weight="700" fill="#84D3FF" letter-spacing="2.6">PHOENIXDX  ·  EXPERT SERVICES</text>
+<text x="64" y="142" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="54" font-weight="800" fill="#E9EDF7">Agentic Solution</text>
+<text x="64" y="200" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="54" font-weight="800" fill="#84D3FF">Health Check</text>
+<rect x="64" y="232" width="220" height="3" rx="0" fill="url(#rule)"/>
+<text x="64" y="276" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="19" font-weight="400" fill="#8D97B5">Is this control written down, or does the system make</text>
+<text x="64" y="303" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="19" font-weight="400" fill="#8D97B5">the wrong action impossible?</text>
+<rect x="700" y="96" width="128" height="128" rx="14" fill="#0E1436" stroke="#26326B" stroke-width="1.2"/>
+<rect x="700" y="96" width="128" height="4" rx="2" fill="#84D3FF"/>
+<text x="764" y="168" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="44" font-weight="800" fill="#84D3FF" text-anchor="middle">23</text>
+<text x="764" y="196" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="9.5" font-weight="700" fill="#8D97B5" text-anchor="middle" letter-spacing="1.4">DIMENSIONS</text>
+<rect x="844" y="96" width="128" height="128" rx="14" fill="#0E1436" stroke="#26326B" stroke-width="1.2"/>
+<rect x="844" y="96" width="128" height="4" rx="2" fill="#FF5A5F"/>
+<text x="908" y="168" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="44" font-weight="800" fill="#FF5A5F" text-anchor="middle">8</text>
+<text x="908" y="196" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="9.5" font-weight="700" fill="#8D97B5" text-anchor="middle" letter-spacing="1.4">GO-LIVE GATES</text>
+<rect x="988" y="96" width="128" height="128" rx="14" fill="#0E1436" stroke="#26326B" stroke-width="1.2"/>
+<rect x="988" y="96" width="128" height="4" rx="2" fill="#4A9BE8"/>
+<text x="1052" y="168" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="44" font-weight="800" fill="#4A9BE8" text-anchor="middle">5</text>
+<text x="1052" y="196" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="9.5" font-weight="700" fill="#8D97B5" text-anchor="middle" letter-spacing="1.4">MATURITY LEVELS</text>
+<rect x="1132" y="96" width="128" height="128" rx="14" fill="#0E1436" stroke="#26326B" stroke-width="1.2"/>
+<rect x="1132" y="96" width="128" height="4" rx="2" fill="#3DDC84"/>
+<text x="1196" y="168" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="44" font-weight="800" fill="#3DDC84" text-anchor="middle">4</text>
+<text x="1196" y="196" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="9.5" font-weight="700" fill="#8D97B5" text-anchor="middle" letter-spacing="1.4">CLUSTERS</text>
+<rect x="700" y="256" width="560" height="1" rx="0" fill="#26326B"/>
+<text x="700" y="296" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="17" font-weight="700" fill="#E9EDF7">The bar is L4 on every gate.</text>
+<text x="700" y="322" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="17" font-weight="700" fill="#E9EDF7">L3 as the floor everywhere else.</text>
+<text x="700" y="358" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="13.5" font-weight="400" fill="#5C6689">A rule is written down. A constraint makes the wrong</text>
+<text x="700" y="378" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="13.5" font-weight="400" fill="#5C6689">action impossible. Only the second is enforcement.</text>
+<text x="64" y="396" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="15" font-weight="600" fill="#84D3FF">/harness-eval</text>
+<text x="182" y="396" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="13.5" font-weight="400" fill="#5C6689">  score it</text>
+<text x="64" y="418" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="15" font-weight="600" fill="#84D3FF">/health-check-artefacts</text>
+<text x="274" y="418" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="13.5" font-weight="400" fill="#5C6689">  build the deliverables</text>
+</svg>

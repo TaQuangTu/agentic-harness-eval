@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="620" viewBox="0 0 1280 620" role="img">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+  <stop offset="0" stop-color="#070A20"/>
+  <stop offset="0.55" stop-color="#0B1030"/>
+  <stop offset="1" stop-color="#101A45"/>
+</linearGradient>
+<linearGradient id="rule" x1="0" y1="0" x2="1" y2="0">
+  <stop offset="0" stop-color="#84D3FF"/>
+  <stop offset="1" stop-color="#84D3FF" stop-opacity="0"/>
+</linearGradient>
+</defs>
+<rect x="0" y="0" width="1280" height="620" rx="0" fill="url(#bg)"/>
+<text x="48" y="52" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12" font-weight="700" fill="#FF5A5F" letter-spacing="2.6">THE 8 GATES  ·  WHERE BEING WRONG IS WORST</text>
+<text x="48" y="88" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="25" font-weight="700" fill="#E9EDF7">Failure is unrecoverable, or undetectable.</text>
+<text x="48" y="118" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="13.5" font-weight="400" fill="#8D97B5">Not the eight most likely to be wrong — the eight where being wrong is worst. All 8 must reach L4 before go-live, regardless of the other 15 scores.</text>
+<rect x="48" y="152" width="290" height="148" rx="14" fill="#0E1436" stroke="#2A3468" stroke-width="1.2"/>
+<rect x="48" y="152" width="290" height="4" rx="2" fill="#A78BFA"/>
+<text x="66" y="194" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="26" font-weight="800" fill="#A78BFA">06</text>
+<text x="320" y="192" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="10" font-weight="800" fill="#3DDC84" text-anchor="end" letter-spacing="1.2">TARGET L4</text>
+<text x="66" y="222" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="15" font-weight="700" fill="#E9EDF7">Identity/Access &amp; Secrets</text>
+<rect x="66" y="262" width="46.0" height="22" rx="6" fill="#2A1420" stroke="#FF5A5F" stroke-width="1"/>
+<text x="89.0" y="277" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="11" font-weight="700" fill="#FF5A5F" text-anchor="middle">ASI03</text>
+<rect x="346" y="152" width="290" height="148" rx="14" fill="#0E1436" stroke="#2A3468" stroke-width="1.2"/>
+<rect x="346" y="152" width="290" height="4" rx="2" fill="#A78BFA"/>
+<text x="364" y="194" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="26" font-weight="800" fill="#A78BFA">08</text>
+<text x="618" y="192" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="10" font-weight="800" fill="#3DDC84" text-anchor="end" letter-spacing="1.2">TARGET L4</text>
+<text x="364" y="222" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="15" font-weight="700" fill="#E9EDF7">Boundary Enforcement &amp;</text>
+<text x="364" y="242" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="15" font-weight="700" fill="#E9EDF7">Escalation</text>
+<rect x="364" y="262" width="46.0" height="22" rx="6" fill="#2A1420" stroke="#FF5A5F" stroke-width="1"/>
+<text x="387.0" y="277" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="11" font-weight="700" fill="#FF5A5F" text-anchor="middle">ASI01</text>
+<rect x="417.0" y="262" width="46.0" height="22" rx="6" fill="#2A1420" stroke="#FF5A5F" stroke-width="1"/>
+<text x="440.0" y="277" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="11" font-weight="700" fill="#FF5A5F" text-anchor="middle">ASI09</text>
+<rect x="644" y="152" width="290" height="148" rx="14" fill="#0E1436" stroke="#2A3468" stroke-width="1.2"/>
+<rect x="644" y="152" width="290" height="4" rx="2" fill="#A78BFA"/>
+<text x="662" y="194" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="26" font-weight="800" fill="#A78BFA">09</text>
+<text x="916" y="192" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="10" font-weight="800" fill="#3DDC84" text-anchor="end" letter-spacing="1.2">TARGET L4</text>
+<text x="662" y="222" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="15" font-weight="700" fill="#E9EDF7">Data Governance/Privacy &amp;</text>
+<text x="662" y="242" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="15" font-weight="700" fill="#E9EDF7">Compliance</text>
+<text x="662" y="277" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="11" font-weight="400" fill="#5C6689">no ASI mapping — compliance-led</text>
+<rect x="942" y="152" width="290" height="148" rx="14" fill="#0E1436" stroke="#2A3468" stroke-width="1.2"/>
+<rect x="942" y="152" width="290" height="4" rx="2" fill="#4A9BE8"/>
+<text x="960" y="194" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="26" font-weight="800" fill="#4A9BE8">12</text>
+<text x="1214" y="192" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="10" font-weight="800" fill="#3DDC84" text-anchor="end" letter-spacing="1.2">TARGET L4</text>
+<text x="960" y="222" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="15" font-weight="700" fill="#E9EDF7">Tools/Integration Contracts &amp;</text>
+<text x="960" y="242" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="15" font-weight="700" fill="#E9EDF7">AIBOM</text>
+<rect x="960" y="262" width="46.0" height="22" rx="6" fill="#2A1420" stroke="#FF5A5F" stroke-width="1"/>
+<text x="983.0" y="277" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="11" font-weight="700" fill="#FF5A5F" text-anchor="middle">ASI02</text>
+<rect x="1013.0" y="262" width="46.0" height="22" rx="6" fill="#2A1420" stroke="#FF5A5F" stroke-width="1"/>
+<text x="1036.0" y="277" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="11" font-weight="700" fill="#FF5A5F" text-anchor="middle">ASI04</text>
+<rect x="48" y="310" width="290" height="148" rx="14" fill="#0E1436" stroke="#2A3468" stroke-width="1.2"/>
+<rect x="48" y="310" width="290" height="4" rx="2" fill="#4A9BE8"/>
+<text x="66" y="352" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="26" font-weight="800" fill="#4A9BE8">13</text>
+<text x="320" y="350" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="10" font-weight="800" fill="#3DDC84" text-anchor="end" letter-spacing="1.2">TARGET L4</text>
+<text x="66" y="380" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="15" font-weight="700" fill="#E9EDF7">Inter-Agent Communication &amp;</text>
+<text x="66" y="400" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="15" font-weight="700" fill="#E9EDF7">Delegation</text>
+<rect x="66" y="420" width="46.0" height="22" rx="6" fill="#2A1420" stroke="#FF5A5F" stroke-width="1"/>
+<text x="89.0" y="435" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="11" font-weight="700" fill="#FF5A5F" text-anchor="middle">ASI07</text>
+<rect x="346" y="310" width="290" height="148" rx="14" fill="#0E1436" stroke="#2A3468" stroke-width="1.2"/>
+<rect x="346" y="310" width="290" height="4" rx="2" fill="#4A9BE8"/>
+<text x="364" y="352" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="26" font-weight="800" fill="#4A9BE8">14</text>
+<text x="618" y="350" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="10" font-weight="800" fill="#3DDC84" text-anchor="end" letter-spacing="1.2">TARGET L4</text>
+<text x="364" y="380" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="15" font-weight="700" fill="#E9EDF7">Execution Sandboxing &amp; Blast</text>
+<text x="364" y="400" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="15" font-weight="700" fill="#E9EDF7">Radius</text>
+<rect x="364" y="420" width="46.0" height="22" rx="6" fill="#2A1420" stroke="#FF5A5F" stroke-width="1"/>
+<text x="387.0" y="435" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="11" font-weight="700" fill="#FF5A5F" text-anchor="middle">ASI05</text>
+<rect x="417.0" y="420" width="46.0" height="22" rx="6" fill="#2A1420" stroke="#FF5A5F" stroke-width="1"/>
+<text x="440.0" y="435" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="11" font-weight="700" fill="#FF5A5F" text-anchor="middle">ASI08</text>
+<rect x="644" y="310" width="290" height="148" rx="14" fill="#0E1436" stroke="#2A3468" stroke-width="1.2"/>
+<rect x="644" y="310" width="290" height="4" rx="2" fill="#4A9BE8"/>
+<text x="662" y="352" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="26" font-weight="800" fill="#4A9BE8">18</text>
+<text x="916" y="350" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="10" font-weight="800" fill="#3DDC84" text-anchor="end" letter-spacing="1.2">TARGET L4</text>
+<text x="662" y="380" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="15" font-weight="700" fill="#E9EDF7">Release/Versioning &amp;</text>
+<text x="662" y="400" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="15" font-weight="700" fill="#E9EDF7">Environments</text>
+<rect x="662" y="420" width="46.0" height="22" rx="6" fill="#2A1420" stroke="#FF5A5F" stroke-width="1"/>
+<text x="685.0" y="435" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="11" font-weight="700" fill="#FF5A5F" text-anchor="middle">ASI04</text>
+<rect x="942" y="310" width="290" height="148" rx="14" fill="#0E1436" stroke="#2A3468" stroke-width="1.2"/>
+<rect x="942" y="310" width="290" height="4" rx="2" fill="#3DDC84"/>
+<text x="960" y="352" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="26" font-weight="800" fill="#3DDC84">20</text>
+<text x="1214" y="350" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="10" font-weight="800" fill="#3DDC84" text-anchor="end" letter-spacing="1.2">TARGET L4</text>
+<text x="960" y="380" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="15" font-weight="700" fill="#E9EDF7">Observability &amp; Decision Trail</text>
+<rect x="960" y="420" width="46.0" height="22" rx="6" fill="#2A1420" stroke="#FF5A5F" stroke-width="1"/>
+<text x="983.0" y="435" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="11" font-weight="700" fill="#FF5A5F" text-anchor="middle">ASI10</text>
+<rect x="48" y="476" width="1184" height="1" rx="0" fill="#26326B"/>
+<text x="48" y="512" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="21" font-weight="700" fill="#E9EDF7">Can the action be undone,</text>
+<text x="48" y="540" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="21" font-weight="700" fill="#FF5A5F">and would anyone find out?</text>
+<text x="48" y="574" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="13" font-weight="400" fill="#5C6689">The severity anchor test. Everything else is argument.</text>
+<text x="1232" y="512" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="14" font-weight="400" fill="#8D97B5" text-anchor="end">One gate below L4</text>
+<text x="1232" y="540" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="22" font-weight="800" fill="#FF5A5F" text-anchor="end">= NOT READY</text>
+<text x="1232" y="574" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="13" font-weight="400" fill="#5C6689" text-anchor="end">however good the other 22 look</text>
+</svg>

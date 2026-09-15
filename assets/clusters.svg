@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="400" viewBox="0 0 1280 400" role="img">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+  <stop offset="0" stop-color="#070A20"/>
+  <stop offset="0.55" stop-color="#0B1030"/>
+  <stop offset="1" stop-color="#101A45"/>
+</linearGradient>
+<linearGradient id="rule" x1="0" y1="0" x2="1" y2="0">
+  <stop offset="0" stop-color="#84D3FF"/>
+  <stop offset="1" stop-color="#84D3FF" stop-opacity="0"/>
+</linearGradient>
+</defs>
+<rect x="0" y="0" width="1280" height="400" rx="0" fill="url(#bg)"/>
+<text x="48" y="52" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12" font-weight="700" fill="#84D3FF" letter-spacing="2.6">THE FOUR CLUSTERS  ·  A CAUSAL CHAIN</text>
+<text x="48" y="88" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="25" font-weight="700" fill="#E9EDF7">A weak cluster caps the value of a strong one.</text>
+<rect x="48" y="136" width="272" height="132" rx="14" fill="#0E1436" stroke="#2A3468" stroke-width="1.2"/>
+<rect x="48" y="136" width="272" height="4" rx="2" fill="#84D3FF"/>
+<text x="66" y="176" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="15" font-weight="800" fill="#84D3FF" letter-spacing="1.4">FOUNDATION</text>
+<text x="66" y="198" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12.5" font-weight="400" fill="#5C6689">Inputs</text>
+<text x="302" y="176" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12" font-weight="600" fill="#8D97B5" text-anchor="end">4 dims</text>
+<rect x="66" y="224" width="22" height="10" rx="3" fill="#84D3FF"/>
+<rect x="96" y="224" width="22" height="10" rx="3" fill="#84D3FF"/>
+<rect x="126" y="224" width="22" height="10" rx="3" fill="#84D3FF"/>
+<rect x="156" y="224" width="22" height="10" rx="3" fill="#84D3FF"/>
+<rect x="186" y="224" width="22" height="10" rx="3" fill="#232D5C"/>
+<text x="66" y="256" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="10.5" font-weight="400" fill="#5C6689">illustrative level 4</text>
+<line x1="326" y1="202" x2="347" y2="202" stroke="#4A9BE8" stroke-width="2"/><polygon points="354,202 345,197 345,207" fill="#4A9BE8"/>
+<rect x="360" y="136" width="272" height="132" rx="14" fill="#1A0E1E" stroke="#A78BFA" stroke-width="2.4"/>
+<rect x="360" y="136" width="272" height="4" rx="2" fill="#A78BFA"/>
+<text x="378" y="176" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="15" font-weight="800" fill="#A78BFA" letter-spacing="1.4">GOVERNANCE</text>
+<text x="378" y="198" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12.5" font-weight="400" fill="#5C6689">Constraints</text>
+<text x="614" y="176" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12" font-weight="600" fill="#8D97B5" text-anchor="end">5 dims</text>
+<rect x="378" y="224" width="22" height="10" rx="3" fill="#A78BFA"/>
+<rect x="408" y="224" width="22" height="10" rx="3" fill="#232D5C"/>
+<rect x="438" y="224" width="22" height="10" rx="3" fill="#232D5C"/>
+<rect x="468" y="224" width="22" height="10" rx="3" fill="#232D5C"/>
+<rect x="498" y="224" width="22" height="10" rx="3" fill="#232D5C"/>
+<text x="378" y="256" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="10.5" font-weight="700" fill="#FF5A5F">illustrative level 1</text>
+<text x="614" y="256" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="10.5" font-weight="800" fill="#FF5A5F" text-anchor="end" letter-spacing="1.2">BOTTLENECK</text>
+<line x1="638" y1="202" x2="659" y2="202" stroke="#FF5A5F" stroke-width="2"/><polygon points="666,202 657,197 657,207" fill="#FF5A5F"/>
+<rect x="672" y="136" width="272" height="132" rx="14" fill="#0E1436" stroke="#2A3468" stroke-width="1.2"/>
+<rect x="672" y="136" width="272" height="4" rx="2" fill="#4A9BE8"/>
+<text x="690" y="176" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="15" font-weight="800" fill="#4A9BE8" letter-spacing="1.4">DELIVERY</text>
+<text x="690" y="198" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12.5" font-weight="400" fill="#5C6689">Execution</text>
+<text x="926" y="176" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12" font-weight="600" fill="#8D97B5" text-anchor="end">9 dims</text>
+<rect x="690" y="224" width="22" height="10" rx="3" fill="#4A9BE8"/>
+<rect x="720" y="224" width="22" height="10" rx="3" fill="#4A9BE8"/>
+<rect x="750" y="224" width="22" height="10" rx="3" fill="#4A9BE8"/>
+<rect x="780" y="224" width="22" height="10" rx="3" fill="#4A9BE8"/>
+<rect x="810" y="224" width="22" height="10" rx="3" fill="#232D5C"/>
+<text x="690" y="256" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="10.5" font-weight="400" fill="#5C6689">illustrative level 4</text>
+<line x1="950" y1="202" x2="971" y2="202" stroke="#4A9BE8" stroke-width="2"/><polygon points="978,202 969,197 969,207" fill="#4A9BE8"/>
+<rect x="984" y="136" width="272" height="132" rx="14" fill="#0E1436" stroke="#2A3468" stroke-width="1.2"/>
+<rect x="984" y="136" width="272" height="4" rx="2" fill="#3DDC84"/>
+<text x="1002" y="176" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="15" font-weight="800" fill="#3DDC84" letter-spacing="1.4">OUTCOMES</text>
+<text x="1002" y="198" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12.5" font-weight="400" fill="#5C6689">Measurement</text>
+<text x="1238" y="176" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12" font-weight="600" fill="#8D97B5" text-anchor="end">5 dims</text>
+<rect x="1002" y="224" width="22" height="10" rx="3" fill="#3DDC84"/>
+<rect x="1032" y="224" width="22" height="10" rx="3" fill="#3DDC84"/>
+<rect x="1062" y="224" width="22" height="10" rx="3" fill="#3DDC84"/>
+<rect x="1092" y="224" width="22" height="10" rx="3" fill="#232D5C"/>
+<rect x="1122" y="224" width="22" height="10" rx="3" fill="#232D5C"/>
+<text x="1002" y="256" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="10.5" font-weight="400" fill="#5C6689">illustrative level 3</text>
+<rect x="48" y="300" width="1184" height="1" rx="0" fill="#26326B"/>
+<text x="48" y="334" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="15" font-weight="700" fill="#E9EDF7">World-class Delivery on top of absent Governance is not a good solution with one problem —</text>
+<text x="48" y="358" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="15" font-weight="400" fill="#8D97B5">it is a fast way to do the wrong thing. So clusters are always reported separately, never blended into a total.</text>
+<text x="48" y="384" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="13" font-weight="400" fill="#5C6689">Averaging a weak cluster into a strong one to make a number look better hides the only thing worth knowing.</text>
+</svg>

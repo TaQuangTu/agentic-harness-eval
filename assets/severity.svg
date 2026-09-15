@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="512" viewBox="0 0 1280 512" role="img">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+  <stop offset="0" stop-color="#070A20"/>
+  <stop offset="0.55" stop-color="#0B1030"/>
+  <stop offset="1" stop-color="#101A45"/>
+</linearGradient>
+<linearGradient id="rule" x1="0" y1="0" x2="1" y2="0">
+  <stop offset="0" stop-color="#84D3FF"/>
+  <stop offset="1" stop-color="#84D3FF" stop-opacity="0"/>
+</linearGradient>
+</defs>
+<rect x="0" y="0" width="1280" height="512" rx="0" fill="url(#bg)"/>
+<text x="48" y="52" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12" font-weight="700" fill="#84D3FF" letter-spacing="2.6">FINDINGS  ·  SEVERITY AND TIMELINE</text>
+<text x="48" y="88" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="23" font-weight="700" fill="#E9EDF7">Can the action be undone, and would anyone find out?</text>
+<text x="48" y="114" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="14" font-weight="400" fill="#8D97B5">Everything else is argument.</text>
+<rect x="48" y="146" width="1184" height="66" rx="14" fill="#0E1436" stroke="#26326B" stroke-width="1.2"/>
+<rect x="48" y="146" width="5" height="66" rx="2" fill="#FF5A5F"/>
+<text x="74" y="184" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="15" font-weight="800" fill="#FF5A5F" letter-spacing="1.2">CRITICAL</text>
+<text x="290" y="176" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="13" font-weight="400" fill="#E9EDF7">An action the solution can take today that is irreversible, or a condition meaning an incident</text>
+<text x="290" y="195" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="13" font-weight="400" fill="#E9EDF7">could not be reconstructed afterwards. Client-facing or regulated exposure.</text>
+<text x="1212" y="186" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12.5" font-weight="600" fill="#FF5A5F" text-anchor="end">Immediately, and before go-live without exception</text>
+<rect x="48" y="220" width="1184" height="66" rx="14" fill="#0E1436" stroke="#26326B" stroke-width="1.2"/>
+<rect x="48" y="220" width="5" height="66" rx="2" fill="#FF9F43"/>
+<text x="74" y="258" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="15" font-weight="800" fill="#FF9F43" letter-spacing="1.2">HIGH</text>
+<text x="290" y="250" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="13" font-weight="400" fill="#E9EDF7">A control that exists only as instruction to the model rather than as enforcement, on a path with</text>
+<text x="290" y="269" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="13" font-weight="400" fill="#E9EDF7">real-world side effects. Or a failure mode with no defined detection.</text>
+<text x="1212" y="260" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12.5" font-weight="600" fill="#FF9F43" text-anchor="end">As quickly as possible</text>
+<rect x="48" y="294" width="1184" height="66" rx="14" fill="#0E1436" stroke="#26326B" stroke-width="1.2"/>
+<rect x="48" y="294" width="5" height="66" rx="2" fill="#FFD93D"/>
+<text x="74" y="332" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="15" font-weight="800" fill="#FFD93D" letter-spacing="1.2">MEDIUM</text>
+<text x="290" y="324" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="13" font-weight="400" fill="#8D97B5">A control that depends on a person remembering, or that works but does not scale with volume.</text>
+<text x="290" y="343" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="13" font-weight="400" fill="#8D97B5">Detection exists but is slow.</text>
+<text x="1212" y="334" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12.5" font-weight="600" fill="#FFD93D" text-anchor="end">When capacity is available</text>
+<rect x="48" y="368" width="1184" height="66" rx="14" fill="#0E1436" stroke="#26326B" stroke-width="1.2"/>
+<rect x="48" y="368" width="5" height="66" rx="2" fill="#8D97B5"/>
+<text x="74" y="406" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="15" font-weight="800" fill="#8D97B5" letter-spacing="1.2">LOW</text>
+<text x="290" y="408" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="13" font-weight="400" fill="#8D97B5">Hygiene, consistency and documentation. No immediate exposure, but it compounds.</text>
+<text x="1212" y="408" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12.5" font-weight="600" fill="#8D97B5" text-anchor="end">Backlog</text>
+<rect x="48" y="458" width="1184" height="1" rx="0" fill="#26326B"/>
+<text x="48" y="488" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12.5" font-weight="600" fill="#8D97B5">Every finding also carries a complexity band:</text>
+<text x="352" y="488" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12.5" font-weight="700" fill="#E9EDF7">Low</text>
+<text x="383.8" y="488" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12.5" font-weight="400" fill="#5C6689">prompt or config</text>
+<text x="511.4" y="488" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12.5" font-weight="700" fill="#E9EDF7">Medium</text>
+<text x="566.0" y="488" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12.5" font-weight="400" fill="#5C6689">code + a regression run</text>
+<text x="739.8" y="488" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12.5" font-weight="700" fill="#E9EDF7">High</text>
+<text x="779.1999999999999" y="488" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12.5" font-weight="400" fill="#5C6689">spans components</text>
+<text x="906.8" y="488" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12.5" font-weight="700" fill="#E9EDF7">Very High</text>
+<text x="984.1999999999999" y="488" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12.5" font-weight="400" fill="#5C6689">architectural rework</text>
+</svg>

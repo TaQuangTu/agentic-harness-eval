@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="470" viewBox="0 0 1280 470" role="img">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+  <stop offset="0" stop-color="#070A20"/>
+  <stop offset="0.55" stop-color="#0B1030"/>
+  <stop offset="1" stop-color="#101A45"/>
+</linearGradient>
+<linearGradient id="rule" x1="0" y1="0" x2="1" y2="0">
+  <stop offset="0" stop-color="#84D3FF"/>
+  <stop offset="1" stop-color="#84D3FF" stop-opacity="0"/>
+</linearGradient>
+</defs>
+<rect x="0" y="0" width="1280" height="470" rx="0" fill="url(#bg)"/>
+<text x="48" y="52" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12" font-weight="700" fill="#84D3FF" letter-spacing="2.6">THE VERDICT  ·  FOUR FIXED FORMS</text>
+<text x="48" y="88" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="23" font-weight="700" fill="#E9EDF7">Stated once, in the executive summary — and never restated in softer terms.</text>
+<rect x="48" y="130" width="290" height="210" rx="14" fill="#0E1436" stroke="#2A3468" stroke-width="1.2"/>
+<rect x="48" y="130" width="290" height="5" rx="2" fill="#3DDC84"/>
+<text x="66" y="172" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="18" font-weight="800" fill="#3DDC84">READY</text>
+<rect x="66" y="216" width="254" height="1" rx="0" fill="#26326B"/>
+<text x="66" y="242" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12.5" font-weight="400" fill="#8D97B5">All eight gating dimensions at L4, no</text>
+<text x="66" y="260" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12.5" font-weight="400" fill="#8D97B5">dimension below L3, and no Critical</text>
+<text x="66" y="278" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12.5" font-weight="400" fill="#8D97B5">or High findings open.</text>
+<rect x="346" y="130" width="290" height="210" rx="14" fill="#0E1436" stroke="#2A3468" stroke-width="1.2"/>
+<rect x="346" y="130" width="290" height="5" rx="2" fill="#FFD93D"/>
+<text x="364" y="172" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="18" font-weight="800" fill="#FFD93D">READY WITH CONDITIONS</text>
+<rect x="364" y="216" width="254" height="1" rx="0" fill="#26326B"/>
+<text x="364" y="242" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12.5" font-weight="400" fill="#8D97B5">All eight gates at L4 and no</text>
+<text x="364" y="260" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12.5" font-weight="400" fill="#8D97B5">dimension below L3, with named High</text>
+<text x="364" y="278" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12.5" font-weight="400" fill="#8D97B5">findings open, each carrying an owner</text>
+<text x="364" y="296" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12.5" font-weight="400" fill="#8D97B5">and a date.</text>
+<rect x="644" y="130" width="290" height="210" rx="14" fill="#0E1436" stroke="#2A3468" stroke-width="1.2"/>
+<rect x="644" y="130" width="290" height="5" rx="2" fill="#FF9F43"/>
+<text x="662" y="172" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="18" font-weight="800" fill="#FF9F43">NOT READY — REMEDIABLE</text>
+<rect x="662" y="216" width="254" height="1" rx="0" fill="#26326B"/>
+<text x="662" y="242" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12.5" font-weight="400" fill="#8D97B5">One or more gates below L4, or any</text>
+<text x="662" y="260" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12.5" font-weight="400" fill="#8D97B5">dimension below L3, where the closing</text>
+<text x="662" y="278" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12.5" font-weight="400" fill="#8D97B5">work is scoped and can be estimated</text>
+<text x="662" y="296" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12.5" font-weight="400" fill="#8D97B5">within the next engagement.</text>
+<rect x="942" y="130" width="290" height="210" rx="14" fill="#0E1436" stroke="#2A3468" stroke-width="1.2"/>
+<rect x="942" y="130" width="290" height="5" rx="2" fill="#FF5A5F"/>
+<text x="960" y="172" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="18" font-weight="800" fill="#FF5A5F">NOT READY — REBUILD</text>
+<rect x="960" y="216" width="254" height="1" rx="0" fill="#26326B"/>
+<text x="960" y="242" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12.5" font-weight="400" fill="#8D97B5">Retirement criteria met. The same</text>
+<text x="960" y="260" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12.5" font-weight="400" fill="#8D97B5">material failure persists after</text>
+<text x="960" y="278" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12.5" font-weight="400" fill="#8D97B5">repeated constraint updates, or the</text>
+<text x="960" y="296" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12.5" font-weight="400" fill="#8D97B5">architecture cannot reach L4 on a</text>
+<text x="960" y="314" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="12.5" font-weight="400" fill="#8D97B5">gate without rework.</text>
+<rect x="48" y="366" width="1184" height="1" rx="0" fill="#26326B"/>
+<text x="48" y="400" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="15" font-weight="700" fill="#E9EDF7">The verdict is not a score, and the 23 dimensions are never averaged into one number.</text>
+<text x="48" y="424" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="13.5" font-weight="400" fill="#8D97B5">Averaging destroys the only useful signal the assessment produces: which dimension is the bottleneck.</text>
+<text x="48" y="448" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="13.5" font-weight="400" fill="#5C6689">Mixed maturity across dimensions is the norm, not a failure.</text>
+</svg>
