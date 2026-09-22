@@ -195,6 +195,21 @@ isolation.
   This is a finding against the ENGAGEMENT, never scored low on absent
   evidence.
 
+`record_score` enforces the difference rather than trusting it. An Assessed
+dimension must carry both a level and a confidence. Advisory and Not assessed
+take no `level` at all and the tool refuses one: a level on a dimension nobody
+examined is indistinguishable downstream from a level that was observed -- it
+enters the cluster average, the gate test and the verdict as a fact. Say what
+is missing in `note` instead, and raise the finding against the engagement.
+
+Everything downstream follows from that. Cluster averages are taken over the
+dimensions actually assessed and carry the count they are over, since "3.2 over
+five of five" and "3.2 over two of five" are not the same claim. An unassessed
+gate produces the `Incomplete - not assessable` verdict, never a "Not ready"
+form. And the deck refuses to build at all while any dimension has no level,
+because it charts every dimension as a level and a missing spoke reads as a low
+score -- build the report alone and state the coverage gap in the narrative.
+
 ## Workflow
 
 1. `start_run` -- name the solution and version under review.
@@ -266,7 +281,7 @@ that proves it (an assertion is not evidence); Accepted Risk requires a
 named `owner` and a `review_date` (agentic risk moves when the model or data
 moves, so acceptance is never permanent).
 
-## Verdict -- exactly one of four, stated once
+## Verdict -- exactly one of five, stated once
 
 `get_evaluation` computes this mechanically -- never average the 23
 dimensions into a score, and never restate the verdict in softer terms
@@ -274,6 +289,7 @@ elsewhere in the report:
 
 | Verdict | Criteria |
 |---|---|
+| Incomplete - not assessable | One or more gating dimensions were never assessed, so none of the four below can be reached. This one is tested first: a gate nobody could examine is not a gate that failed, and returning a "Not ready" form over it turns a gap in the ENGAGEMENT into a defect in the SOLUTION. Name the missing evidence, who can supply it, and which dimensions are blocked on it |
 | Ready | All 8 gates at L4, no dimension below L3, no open Critical/High findings |
 | Ready with conditions | Same gate/floor conditions, but open High findings each carry a named owner and review date, no open Critical |
 | Not ready - remediable | A gate below L4, or a dimension below L3, or an open Critical, or a High with no owner/date -- but the closing work is scoped and estimable |

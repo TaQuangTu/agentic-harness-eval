@@ -30,6 +30,12 @@ CANVAS = _load_canvas()
 DIMENSIONS_BY_ID = {d["id"]: d for d in CANVAS["dimensions"]}
 GATE_IDS = {d["id"] for d in CANVAS["dimensions"] if d["gate"]}
 VALID_CONFIDENCE = set(CANVAS["confidence_values"])
+VALID_MODES = set(CANVAS["assessment_modes"].keys())
+# Advisory and Not assessed carry no level: a level recorded against a dimension
+# nobody could examine enters the cluster averages and the verdict as though it
+# had been observed, which is the one way this instrument can manufacture a
+# finding against the solution out of a gap in the engagement.
+LEVELLESS_MODES = {"Advisory", "Not assessed"}
 VALID_LEVELS = {rung["level"] for rung in CANVAS["ladder"]}
 VALID_SEVERITY = set(CANVAS["severity_bands"].keys())
 VALID_COMPLEXITY = set(CANVAS["complexity_bands"].keys())
@@ -79,16 +85,32 @@ def _start_run(run_id: str, app_name: str = "") -> dict:
 def _record_score(
     run_id: str,
     dimension_id: int,
-    level: int,
-    confidence: str,
+    level: int = None,
+    confidence: str = "",
     evidence: str = "",
     note: str = "",
     recommendation: str = "",
+    assessment_mode: str = "Assessed",
 ) -> dict:
     if dimension_id not in DIMENSIONS_BY_ID:
         raise ValueError(f"unknown dimension_id {dimension_id}; call list_canvas for valid ids 1-23")
-    if level not in VALID_LEVELS:
-        raise ValueError(f"level must be one of {sorted(VALID_LEVELS)}")
+    if assessment_mode not in VALID_MODES:
+        raise ValueError(f"assessment_mode must be one of {sorted(VALID_MODES)}")
+
+    if assessment_mode in LEVELLESS_MODES:
+        if level is not None:
+            raise ValueError(
+                f"a dimension recorded as {assessment_mode!r} carries no level -- it was never "
+                "observed, so any level here would enter the cluster averages and the verdict as "
+                "though it had been. Record the mode and say what is missing in `note`, and raise "
+                "a finding against the engagement rather than against the solution"
+            )
+        confidence = confidence or "Not assessed"
+    else:
+        if level not in VALID_LEVELS:
+            raise ValueError(f"level must be one of {sorted(VALID_LEVELS)} for an Assessed dimension")
+        if not confidence:
+            raise ValueError(f"confidence is required for an Assessed dimension: one of {sorted(VALID_CONFIDENCE)}")
     if confidence not in VALID_CONFIDENCE:
         raise ValueError(f"confidence must be one of {sorted(VALID_CONFIDENCE)}")
 
@@ -99,6 +121,7 @@ def _record_score(
         "gate": DIMENSIONS_BY_ID[dimension_id]["gate"],
         "target_level": DIMENSIONS_BY_ID[dimension_id].get("target_level", 3),
         "level": level,
+        "assessment_mode": assessment_mode,
         "confidence": confidence,
         "evidence": evidence,
         "note": note,
@@ -181,8 +204,11 @@ def _list_findings(run_id: str, dimension_id: int = None, status: str = None) ->
 
 
 def _compute_verdict(dimensions_out: list, findings: list, gates_complete: bool) -> str:
+    # A gate nobody could examine is not a gate that failed. Returning a "Not ready"
+    # form here would report a gap in the engagement as a defect in the solution,
+    # which is the one thing the canvas says never to do.
     if not gates_complete:
-        return "Not ready - remediable"
+        return "Incomplete - not assessable"
 
     scored = [d for d in dimensions_out if d["level"] is not None]
     gate_rows = [d for d in scored if d["gate"]]
@@ -223,6 +249,7 @@ def _get_evaluation(run_id: str) -> dict:
                 "gate": dim["gate"],
                 "target_level": dim.get("target_level", 3),
                 "level": entry["level"] if entry else None,
+                "assessment_mode": entry.get("assessment_mode", "Assessed") if entry else "Not assessed",
                 "confidence": entry["confidence"] if entry else "Not assessed",
                 "evidence": entry.get("evidence", "") if entry else "",
                 "note": entry.get("note", "") if entry else "",
@@ -233,16 +260,28 @@ def _get_evaluation(run_id: str) -> dict:
     scored = [d for d in dimensions_out if d["level"] is not None]
     unscored = [d["dimension_id"] for d in dimensions_out if d["level"] is None]
 
+    # A cluster average is only over the dimensions actually observed. The count of
+    # what it is over travels with it, because "3.2" over two of five dimensions and
+    # "3.2" over five of five are not the same claim, and a bare number cannot be
+    # told apart downstream.
     cluster_avgs = {}
+    cluster_coverage = {}
     for cluster in CANVAS["clusters"]:
-        cluster_scored = [d["level"] for d in scored if d["cluster"] == cluster["key"]]
+        in_cluster = [d for d in dimensions_out if d["cluster"] == cluster["key"]]
+        cluster_scored = [d["level"] for d in in_cluster if d["level"] is not None]
         cluster_avgs[cluster["key"]] = (
             round(sum(cluster_scored) / len(cluster_scored), 2) if cluster_scored else None
         )
+        cluster_coverage[cluster["key"]] = {
+            "assessed": len(cluster_scored),
+            "of": len(in_cluster),
+            "not_assessed_ids": [d["dimension_id"] for d in in_cluster if d["level"] is None],
+        }
 
     gate_rows = [d for d in dimensions_out if d["gate"]]
     gate_levels_known = [d["level"] for d in gate_rows if d["level"] is not None]
     gates_complete = len(gate_levels_known) == len(gate_rows)
+    gates_not_assessed = [d["dimension_id"] for d in gate_rows if d["level"] is None]
 
     findings = list(run["findings"].values())
     findings_summary = {
@@ -264,9 +303,11 @@ def _get_evaluation(run_id: str) -> dict:
         "dimensions": dimensions_out,
         "unscored_dimension_ids": unscored,
         "cluster_averages": cluster_avgs,
+        "cluster_coverage": cluster_coverage,
         "cluster_note": CANVAS["cluster_causal_chain"],
         "gates": gate_rows,
         "gates_complete": gates_complete,
+        "gates_not_assessed": gates_not_assessed,
         "findings": findings,
         "findings_summary": findings_summary,
         "suggested_verdict": verdict,
@@ -277,8 +318,11 @@ def _get_evaluation(run_id: str) -> dict:
             "findings must each carry an owner and review_date to allow 'Ready with conditions'). "
             "'Not ready - rebuild' is never inferred automatically -- it requires the reviewer's "
             "own judgement about retirement criteria (repeated failure after constraint updates, "
-            "or a gate architecturally unreachable at L4). Always confirm the verdict against the "
-            "lowest-scoring dimension and any evidence gaps before it reaches a client or leadership."
+            "or a gate architecturally unreachable at L4). A gate that was never assessed returns "
+            "'Incomplete - not assessable', never a 'Not ready' form: that is a gap in the "
+            "engagement and reporting it as a defect in the solution is the one error this "
+            "instrument must not make. Always confirm the verdict against the lowest-scoring "
+            "dimension and any evidence gaps before it reaches a client or leadership."
         ),
     }
 
@@ -313,29 +357,38 @@ def _export_markdown(run_id: str) -> dict:
     lines = [f"# Agentic Maturity Evaluation — {ev['app_name'] or run_id}", ""]
     lines.append(f"Suggested verdict: **{ev['suggested_verdict']}** (advisory — {ev['verdict_note']})")
     if not ev["gates_complete"]:
+        blocked = ", ".join("d%d" % i for i in ev["gates_not_assessed"])
         lines.append("")
-        lines.append("> Gate dimensions are not all scored yet; verdict is provisional.")
+        lines.append(
+            f"> **Not assessable, not failed.** Evidence never arrived for {blocked}. "
+            "That is a finding against the engagement, not against the solution — it is not a "
+            "statement that these gates are unsafe, only that nobody could look. Name the "
+            "missing evidence and who can supply it before this reaches a client."
+        )
     lines.append("")
 
     lines.append("## Gate scorecard")
     lines.append("")
-    lines.append("| # | Dimension | Level | Confidence |")
-    lines.append("|---|---|---|---|")
+    lines.append("| # | Dimension | Level | Mode | Confidence |")
+    lines.append("|---|---|---|---|---|")
     for g in ev["gates"]:
-        level = g["level"] if g["level"] is not None else "-"
-        lines.append(f"| {g['dimension_id']} | {g['name']} | {level} | {g['confidence']} |")
+        level = g["level"] if g["level"] is not None else "NO SCORE"
+        lines.append(
+            f"| {g['dimension_id']} | {g['name']} | {level} | {g['assessment_mode']} | {g['confidence']} |"
+        )
 
     lines.append("")
     lines.append("## Full 23-dimension matrix")
     lines.append("")
-    lines.append("| # | Cluster | Dimension | Gate | Level | Target | Confidence | Evidence | Note | Recommendation |")
-    lines.append("|---|---|---|---|---|---|---|---|---|---|")
+    lines.append("| # | Cluster | Dimension | Gate | Level | Target | Mode | Confidence | Evidence | Note | Recommendation |")
+    lines.append("|---|---|---|---|---|---|---|---|---|---|---|")
     for d in ev["dimensions"]:
-        level = d["level"] if d["level"] is not None else "-"
+        level = d["level"] if d["level"] is not None else "NO SCORE"
         gate_mark = "GATE" if d["gate"] else ""
         lines.append(
             f"| {d['dimension_id']} | {d['cluster']} | {d['name']} | {gate_mark} | {level} | "
-            f"{d['target_level']} | {d['confidence']} | {d['evidence']} | {d['note']} | {d['recommendation']} |"
+            f"{d['target_level']} | {d['assessment_mode']} | {d['confidence']} | {d['evidence']} | "
+            f"{d['note']} | {d['recommendation']} |"
         )
 
     lines.append("")
@@ -344,7 +397,11 @@ def _export_markdown(run_id: str) -> dict:
     lines.append(f"_{ev['cluster_note']}_")
     lines.append("")
     for key, avg in ev["cluster_averages"].items():
-        lines.append(f"- {key}: {avg if avg is not None else 'not scored'}")
+        cov = ev["cluster_coverage"][key]
+        if avg is None:
+            lines.append(f"- {key}: NO SCORE (0 of {cov['of']} dimensions assessed)")
+        else:
+            lines.append(f"- {key}: {avg} (over {cov['assessed']} of {cov['of']} dimensions assessed)")
 
     fs = ev["findings_summary"]
     lines.append("")
@@ -409,14 +466,17 @@ def start_run(run_id: str, app_name: str = "") -> dict:
 def record_score(
     run_id: str,
     dimension_id: int,
-    level: int,
-    confidence: str,
+    level: int = None,
+    confidence: str = "",
     evidence: str = "",
     note: str = "",
     recommendation: str = "",
+    assessment_mode: str = "Assessed",
 ) -> dict:
-    """Record or update the maturity score for one dimension (1-23) of a run. level: 1-5 per the ladder. confidence: Confirmed | Plausible | Not assessed."""
-    return _record_score(run_id, dimension_id, level, confidence, evidence, note, recommendation)
+    """Record or update the maturity score for one dimension (1-23) of a run. assessment_mode: Assessed | Advisory | Not assessed. An Assessed dimension requires level (1-5 per the ladder) and confidence (Confirmed | Plausible | Not assessed). Advisory and Not assessed dimensions must omit level entirely -- they were never observed, so a level would enter the cluster averages and the verdict as though they had been. Use note to say what is missing and who can supply it."""
+    return _record_score(
+        run_id, dimension_id, level, confidence, evidence, note, recommendation, assessment_mode
+    )
 
 
 @mcp.tool()

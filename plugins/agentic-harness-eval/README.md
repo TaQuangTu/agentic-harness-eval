@@ -25,6 +25,11 @@ reusable across teams and apps, not tied to any one audit.
   built on the official `mcp` SDK) with tools to record and retrieve scores
   in a fixed JSON shape, so two different runs (or two different people)
   produce directly comparable output.
+- `server/test_server.py` — the scoring logic is plain functions over a JSON
+  file, so it is tested without an MCP client:
+  `uv run --with "mcp>=1.2.0,<2" python server/test_server.py`. The tests
+  assert the properties the canvas states in words, which is the half that
+  used to go unenforced.
 - `.mcp.json` — wires the server up via `uv run --with mcp ...`, so the only
   prerequisite on the machine running Claude Code is `uv` (no manual
   `pip install` step).
@@ -66,7 +71,7 @@ discoverable, explicit way in and follows the workflow in a fixed order.
 |---|---|
 | `list_canvas` | Returns the full canvas: 23 dimensions (with per-level L1-L5 text, evidence-to-request, standards crosswalk), 4 clusters, ladder, gate flags, verdict/severity/complexity/status definitions, governance metrics, method, glossary. |
 | `start_run(run_id, app_name)` | Opens an evaluation run for one app/version. |
-| `record_score(run_id, dimension_id, level, confidence, evidence, note, recommendation)` | Records/updates one dimension's score. `confidence` is `Confirmed` / `Plausible` / `Not assessed`. |
+| `record_score(run_id, dimension_id, level, confidence, evidence, note, recommendation, assessment_mode)` | Records/updates one dimension's score. `confidence` is `Confirmed` / `Plausible` / `Not assessed`. `assessment_mode` is `Assessed` / `Advisory` / `Not assessed`; the last two take no `level` and the tool refuses one, because a level against a dimension nobody examined enters the cluster average and the verdict as though it had been observed. |
 | `record_finding(run_id, dimension_id, title, severity, complexity, description, note, recommendation, status, owner, review_date, evidence_of_closure, finding_id)` | Records/updates one finding (the Description/Note/Recommendation register underneath a dimension). `severity`: Critical/High/Medium/Low. `status`: Open/Closed/Won't Fix/Accepted Risk — Closed requires evidence, Accepted Risk requires an owner + review date. |
 | `list_findings(run_id, dimension_id?, status?)` | Lists findings for a run, optionally filtered. |
 | `get_evaluation(run_id)` | Full structured result: every score, cluster averages, gate scorecard, findings summary, advisory suggested verdict. |

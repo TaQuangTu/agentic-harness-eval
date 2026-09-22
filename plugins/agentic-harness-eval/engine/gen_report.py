@@ -98,6 +98,18 @@ def gate_cell(dim_id):
     return "Gate" if SCORES[dim_id]["gate"] else "—"
 
 
+def mode_cell(dim_id):
+    # Read the recorded mode. This column used to be the literal string "Assessed"
+    # on every row, so a dimension nobody could examine printed as one that was --
+    # the report asserted coverage it did not have.
+    return SCORES[dim_id].get("assessment_mode", "Assessed")
+
+
+def level_cell(dim_id):
+    lvl = SCORES[dim_id]["level"]
+    return "L%d" % lvl if lvl is not None else "NO SCORE"
+
+
 def dimension_scores_table():
     out = [
         row(["#", "Cluster", "Dimension", "Level", "Target", "Gate", "Mode",
@@ -109,8 +121,8 @@ def dimension_scores_table():
             s = SCORES[d]
             out.append(row([
                 str(d), CLUSTER_LABEL[cluster], DISPLAY[d],
-                "L%d" % s["level"], "L%d" % s["target_level"], gate_cell(d),
-                "Assessed", s["confidence"], str(dim_finding_count(d)),
+                level_cell(d), "L%d" % s["target_level"], gate_cell(d),
+                mode_cell(d), s["confidence"], str(dim_finding_count(d)),
             ]))
     return "\n".join(out)
 
@@ -123,8 +135,8 @@ def levels_table(cluster):
     for d in CLUSTER_DIMS[cluster]:
         s = SCORES[d]
         out.append(row([
-            DISPLAY[d], "L%d" % s["level"], "L%d" % s["target_level"],
-            gate_cell(d), "Assessed", str(dim_finding_count(d)),
+            DISPLAY[d], level_cell(d), "L%d" % s["target_level"],
+            gate_cell(d), mode_cell(d), str(dim_finding_count(d)),
         ]))
     return "\n".join(out)
 
@@ -273,8 +285,15 @@ def counts():
         "N_HIGH": sev.get("High", 0),
         "N_MEDIUM": sev.get("Medium", 0),
         "N_LOW": sev.get("Low", 0),
-        "N_GATES_AT_L4": sum(1 for s in SCORES.values() if s["gate"] and s["level"] >= 4),
-        "N_BELOW_L3": sum(1 for s in SCORES.values() if s["level"] < 3),
+        # A dimension with no level is counted in neither direction. It is not at
+        # the bar and it is not below the floor -- nobody looked.
+        "N_GATES_AT_L4": sum(
+            1 for s in SCORES.values()
+            if s["gate"] and s["level"] is not None and s["level"] >= 4),
+        "N_BELOW_L3": sum(
+            1 for s in SCORES.values()
+            if s["level"] is not None and s["level"] < 3),
+        "N_NOT_ASSESSED": sum(1 for s in SCORES.values() if s["level"] is None),
         "N_START_HERE": N_START,
         "N_LOW_EFFORT": sum(
             1 for f in FINDINGS.values() if f["complexity"] == "Low"),
@@ -300,8 +319,13 @@ def counts():
         for band in ("Critical", "High", "Medium", "Low"):
             c["N_%s_%s" % (key, band.upper().replace(" ", ""))] = sum(
                 1 for f in fs if f["severity"] == band)
-        levels = [SCORES[d]["level"] for d in CLUSTER_DIMS[cluster]]
-        c["AVG_" + key] = "%.2f" % (sum(levels) / len(levels))
+        # Averaged over what was assessed, never over what was assumed. An
+        # unassessed dimension entering as a number would drag the cluster toward
+        # a position nobody observed.
+        levels = [SCORES[d]["level"] for d in CLUSTER_DIMS[cluster]
+                  if SCORES[d]["level"] is not None]
+        c["AVG_" + key] = "%.2f" % (sum(levels) / len(levels)) if levels else "no score"
+        c["COVERAGE_" + key] = "%d of %d" % (len(levels), len(CLUSTER_DIMS[cluster]))
     return c
 
 

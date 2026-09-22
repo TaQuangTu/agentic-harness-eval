@@ -71,6 +71,15 @@ if sorted(SCORES) != list(range(1, 24)):
 GATE_DIMS = sorted(d for d in SCORES if SCORES[d]["gate"])
 if GATE_DIMS != [6, 8, 9, 12, 13, 14, 18, 20]:
     raise SystemExit("gate set is not the instrument's eight: %r" % GATE_DIMS)
+UNASSESSED = sorted(d for d, s in SCORES.items() if s["level"] is None)
+if UNASSESSED:
+    raise SystemExit(
+        "dimensions %s carry no level (Advisory or Not assessed), and this deck charts "
+        "every dimension as a level -- a radar with a missing spoke reads as a low score, "
+        "which is exactly the misreading the instrument forbids. Either finish assessing "
+        "them, or build the report alone and state the coverage gap in the narrative. Do "
+        "not fill the cells to make the build pass."
+        % ", ".join("d%d" % d for d in UNASSESSED))
 for d, s in SCORES.items():
     if not 1 <= s["level"] <= 5 or not 1 <= s["target_level"] <= 5:
         raise SystemExit("dimension %d has an off-ladder level" % d)

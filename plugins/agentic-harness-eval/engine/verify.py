@@ -133,11 +133,136 @@ def main():
           from_run.get("Critical", 0) == counts["N_CRITICAL"],
           "%r vs %r" % (from_run.get("Critical", 0), counts["N_CRITICAL"]))
 
+    # ------------------------------------------------ 5b. assessment cover ---
+    # One defect class, guarded from four sides: an artefact asserting that a
+    # dimension was examined when it was not. gen_report wrote the literal
+    # string "Assessed" into every Mode cell of the scoreboard and of all four
+    # cluster tables, so an Advisory or Not assessed dimension printed as an
+    # assessed one, and _compute_verdict returned a "Not ready" form when a
+    # gating dimension had never been looked at. Both report a gap in the
+    # ENGAGEMENT as a defect in the SOLUTION, which is the one reading the
+    # canvas says the instrument must never produce.
+    modes = {d: s.get("assessment_mode", "Assessed")
+             for d, s in gen.SCORES.items()}
+    want_level = {d: ("L%d" % s["level"] if s["level"] is not None
+                      else "NO SCORE")
+                  for d, s in gen.SCORES.items()}
+
+    def cells(line, n):
+        """The n cells of a markdown table row, or None if it is not one."""
+        parts = line.strip().split("|")
+        if len(parts) != n + 2 or parts[0].strip() or parts[-1].strip():
+            return None
+        return [p.strip() for p in parts[1:-1]]
+
+    # The scoreboard: # | Cluster | Dimension | Level | Target | Gate | Mode |
+    # Confidence | Findings. Pinned by shape rather than by content, so a
+    # findings row (1.1, F-n) and an action row cannot be mistaken for one.
+    md_mode, md_level = {}, {}
+    for line in md.split("\n"):
+        c = cells(line, 9)
+        if c and c[0].isdigit() and re.match(r"^L\d$", c[4]):
+            md_mode[int(c[0])] = c[6]
+            md_level[int(c[0])] = c[3]
+    check("the scoreboard carries a row for every dimension (%d)" % len(modes),
+          set(md_mode) == set(modes),
+          "scoreboard %r vs run record %r"
+          % (sorted(md_mode), sorted(modes)))
+    wrong = sorted(d for d in md_mode if md_mode[d] != modes.get(d))
+    check("every scoreboard Mode cell is the mode that was recorded",
+          not wrong,
+          "; ".join("d%d printed %r, run record says %r"
+                    % (d, md_mode[d], modes.get(d)) for d in wrong[:6]))
+    wrong = sorted(d for d in md_level if md_level[d] != want_level.get(d))
+    check("no dimension is printed at a level it does not have",
+          not wrong,
+          "; ".join("d%d printed %r, run record says %r"
+                    % (d, md_level[d], want_level.get(d)) for d in wrong[:6]))
+
+    # The same two columns again in the four cluster tables, keyed by display
+    # name. The scoreboard was fixed first and these were missed once already.
+    by_name = {gen.DISPLAY[d]: d for d in gen.SCORES}
+    bad_mode, bad_level, seen = [], [], set()
+    for line in md.split("\n"):
+        c = cells(line, 6)
+        if not c or c[0] not in by_name or not re.match(r"^L\d$", c[2]):
+            continue
+        d = by_name[c[0]]
+        seen.add(d)
+        if c[4] != modes[d]:
+            bad_mode.append("d%d printed %r, run record says %r"
+                            % (d, c[4], modes[d]))
+        if c[1] != want_level[d]:
+            bad_level.append("d%d printed %r, run record says %r"
+                             % (d, c[1], want_level[d]))
+    check("the cluster tables between them cover every dimension (%d)"
+          % len(modes), seen == set(modes),
+          "missing %r" % sorted(set(modes) - seen))
+    check("every cluster-table Mode cell is the mode that was recorded",
+          not bad_mode, "; ".join(bad_mode[:6]))
+    check("no cluster table prints a level the dimension does not have",
+          not bad_level, "; ".join(bad_level[:6]))
+
+    # A cluster average is a mean over what was assessed, so it is unreadable
+    # without the denominator. counts() derives both from the same list; this
+    # asserts the denominator is the one the run record supports, because the
+    # failure mode is an average silently taken over fewer dimensions than the
+    # sentence around it claims.
+    for cluster in gen.CLUSTERS:
+        key = cluster.upper()
+        dims = gen.CLUSTER_DIMS[cluster]
+        n_scored = sum(1 for d in dims if gen.SCORES[d]["level"] is not None)
+        check("the %s average states how many dimensions it is over" % cluster,
+              counts["COVERAGE_" + key] == "%d of %d" % (n_scored, len(dims)),
+              "engine says %r, run record has %d of %d scored"
+              % (counts["COVERAGE_" + key], n_scored, len(dims)))
+        check("the %s average is not a number when nothing was scored"
+              % cluster,
+              n_scored > 0 or counts["AVG_" + key] == "no score",
+              "no dimension in %s carries a level, yet an average of %r was "
+              "printed" % (cluster, counts["AVG_" + key]))
+
     # 6. The verdict is a single human judgement and is stated once.
     import deck_text
     n = page.count(deck_text.VERDICT)
     check("the verdict is stated exactly once in the deck", n == 1,
           "found %d times" % n)
+
+    # 6a. The verdict is prose the reviewer writes, so it is not gated against
+    #     the canvas's fixed forms. What is gated is that it is not written
+    #     over a hole: a gating dimension nobody assessed is not a gate that
+    #     failed, and no verdict at all can be reached until either the
+    #     evidence arrives or the artefact says out loud that it did not.
+    blind = sorted(d for d, s in gen.SCORES.items()
+                   if s["gate"] and s["level"] is None)
+    check("no gating dimension reaches a verdict unassessed",
+          not blind,
+          "gating dimension(s) %s carry no level. The run is "
+          "'Incomplete - not assessable' and the deck cannot state a verdict "
+          "over it - a gap in the engagement is not a defect in the solution"
+          % ", ".join("d%d" % d for d in blind))
+
+    # 6b. The count of unassessed dimensions, taken from the run record and
+    #     from the engine that prints it. gen_report used to have no such
+    #     count at all, because every dimension was assumed assessed.
+    check("the unassessed count agrees with the run record",
+          counts["N_NOT_ASSESSED"] == sum(
+              1 for s in gen.SCORES.values() if s["level"] is None),
+          "engine says %r, run record has %d"
+          % (counts["N_NOT_ASSESSED"],
+             sum(1 for s in gen.SCORES.values() if s["level"] is None)))
+
+    # 6c. The deck charts every dimension as a level, so a dimension with none
+    #     draws as a low score - the exact misreading the instrument forbids.
+    #     gen_deck refuses to build rather than draw it, and that refusal is
+    #     the kind of thing removed by whoever next hits it at 6pm, so the
+    #     guard itself is gated here.
+    import gen_deck as _gd
+    _src = open(_gd.__file__, encoding="utf-8").read()
+    check("gen_deck still refuses to chart a dimension it has no level for",
+          "UNASSESSED" in _src and "raise SystemExit" in _src,
+          "the guard that stops an unassessed dimension being drawn as a low "
+          "score has been removed from gen_deck.py")
 
     # 7. The deck is explained. The first reviewer's note on this instrument
     #    was that it is not: you land on a grid of tiles or a table and are

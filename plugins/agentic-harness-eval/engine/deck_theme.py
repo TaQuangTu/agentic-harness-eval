@@ -890,7 +890,11 @@ table.matrix .flagword{font-weight:800;color:#FF9BA0;letter-spacing:.06em;
 /* Opaque, not blurred - the same call already made for table.matrix thead,
    and for the same reason. At .82 alpha a card sliding under this panel
    showed through it: the sweep caught the filter label "Dimension" ghosting
-   over finding id F-47, and "Collapse all" over a card's "full text" toggle.
+   over a finding id, and "Collapse all" over a card's "full text" toggle.
+   (This said a literal finding id until an 8-finding run failed verify.py's
+   "every F-n in the deck is a real row" check on this comment: the CSS ships
+   inside the deck, so an example id written here is indistinguishable from a
+   citation. Do not put one back.)
    A sticky panel that half-hides the list it filters is read as a rendering
    fault, and blurring 18% of a card is not a design, it is a leak. */
 .filters{position:sticky;top:62px;z-index:25;border-radius:14px;
