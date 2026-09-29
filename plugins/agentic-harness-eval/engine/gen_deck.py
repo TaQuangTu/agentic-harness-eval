@@ -33,6 +33,7 @@ Usage (Windows):
 import html
 
 import config
+import deck_audit
 import deck_theme
 import diagrams
 
@@ -1704,7 +1705,9 @@ def s_defs():
 
 
 # ----------------------------------------------------------------------- js ---
-JS = deck_theme.JS
+# The visual audit goes last so it can call into anything the main block set up,
+# and it is inert unless the URL carries ?audit. See engine/deck_audit.py.
+JS = deck_theme.JS + deck_audit.JS
 
 
 # ------------------------------------------------------------------ assemble --

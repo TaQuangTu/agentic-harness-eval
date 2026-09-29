@@ -9,11 +9,14 @@ Run it on its own after a build, or let build_all.py run it as the last step:
 
     python engine/verify.py --content content-x --run runs/x.json --out out
 """
+import ast
+import os
 import re
 import sys
 import zipfile
 
 import config
+import contract
 import gen_report as gen
 
 import actions
@@ -263,6 +266,57 @@ def main():
           "UNASSESSED" in _src and "raise SystemExit" in _src,
           "the guard that stops an unassessed dimension being drawn as a low "
           "score has been removed from gen_deck.py")
+
+    # 6d. The template is a content pack too, and it is the one nobody builds.
+    #     A read added to the engine is satisfied by whichever pack is in front
+    #     of you and rots silently out of content-template, so the next
+    #     engagement copies the template and the build dies one AttributeError
+    #     at a time. Nine names had rotted out that way. Check the template by
+    #     parsing it rather than importing it: the pack in front of us is
+    #     already on sys.path under the same module names.
+    tmpl = os.path.join(os.path.dirname(config.ENGINE_DIR), "content-template")
+    gaps = []
+    for mod, names in sorted(contract.required().items()):
+        path = os.path.join(tmpl, mod + ".py")
+        if not os.path.isfile(path):
+            gaps.append("%s.py (the whole module)" % mod)
+            continue
+        with open(path, encoding="utf-8") as handle:
+            tree = ast.parse(handle.read(), path)
+        bound = set()
+        for node in tree.body:
+            if isinstance(node, ast.Assign):
+                bound |= {t.id for t in node.targets if isinstance(t, ast.Name)}
+            elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+                bound.add(node.target.id)
+            elif isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+                bound.add(node.name)
+        gaps += ["%s.%s" % (mod, n) for n in names if n not in bound]
+    # 6e. Every other check in this file is about a number. None of them can
+    #     see a label sliced off at a tile edge, which is the defect the reader
+    #     actually meets -- the deck arithmetically perfect and visibly wrong.
+    #     The visual audit is the only thing that looks, it ships inside the
+    #     deck, and it is inert unless asked for, which makes it exactly the
+    #     kind of thing that gets deleted as dead weight. So it is gated.
+    check("the deck still carries the visual audit",
+          "window.__audit" in page and "checkVisibility" in page,
+          "the layout audit is no longer in the built deck, so nothing in this "
+          "build looks at the deck -- 85 checks on the numbers and none on "
+          "whether the numbers are legible")
+    check("the visual audit still refuses to trust a rect on its own",
+          "checkVisibility" in page and "getClientRects" in page,
+          "the audit's two false-positive guards are gone. Without "
+          "checkVisibility it reports the 23 closed dimension panels as "
+          "spilling 167px of invisible text; without getClientRects it reports "
+          "every wrapped inline element as colliding with its own neighbours. "
+          "An audit that cries wolf is an audit nobody runs twice.")
+
+    check("content-template still provides every name the engine reads",
+          os.path.isdir(tmpl) and not gaps,
+          "a fresh copy of content-template cannot build -- missing %s. Put a "
+          "placeholder of the right shape in the template; do not rely on the "
+          "pack in front of you happening to have it."
+          % (", ".join(gaps) or "content-template itself"))
 
     # 7. The deck is explained. The first reviewer's note on this instrument
     #    was that it is not: you land on a grid of tiles or a table and are

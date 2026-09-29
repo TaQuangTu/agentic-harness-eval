@@ -19,6 +19,18 @@ reusable across teams and apps, not tied to any one audit.
 - `engine/` — the generator behind that skill. `build_all.py` is the entry
   point; `verify.py` is the consistency gate that fails the build rather than
   shipping a stale number. Nothing here is engagement-specific.
+- `engine/deck_audit.py` — the visual review step. Every one of `verify.py`'s
+  checks is about a number, and none of them can see a label sliced off at the
+  edge of a tile, so the audit ships *inside* the deck and runs in a browser at
+  a width. Open the built deck with `?audit=stress` and it swaps in the longest
+  labels the canvas can produce before measuring — which is the only run that
+  catches the class of defect that made all eight go-live gate tiles cut the
+  dimension name in half under real content while the build reported `0 failed`.
+- `engine/contract.py` — what the engine requires of a content pack, read out of
+  the engine's own AST rather than written down, so adding a read adds a
+  requirement. It reports every missing name at once instead of one
+  `AttributeError` per build, and `verify.py` holds `content-template` to the
+  same contract — the pack nobody builds is the one that silently rots.
 - `content-template/` — the per-engagement content pack. Copy it, rename it,
   fill it in; the engine imports it by module name off `sys.path`.
 - `server/server.py` + `server/canvas.json` — an MCP server (stdio, Python,

@@ -27,7 +27,25 @@ Every name below is required. Where a frame is optional the engine says so.
 
 # The single human judgement in the whole instrument. engine/verify.py asserts
 # it appears exactly once in the deck, so do not paraphrase it elsewhere.
+#
+# This is prose, not one of canvas.json's five fixed verdict forms. The fixed
+# form is what get_evaluation returns and what the report states; this sentence
+# is how you say it to this audience. It must not contradict the fixed form.
 VERDICT = ('One sentence. Is it ready, and if not, what has to be true first.')
+
+# One control walked up three levels of the ladder. REQUIRED, and exactly three
+# entries: engine/verify.py asserts the deck works one control through three
+# levels, because the common misreading of the ladder is that the levels are
+# five different controls rather than five answers about one control. No amount
+# of defining the levels separately fixes that; only walking one sentence up
+# them does. Use a control from THIS solution - the point only lands if the
+# sentence is about their own system.
+# (sentence, level)
+LADDER_WORKED = [
+    ("The rule is written down somewhere the team can find it.", 2),
+    ("A named person checks the rule before each release.", 3),
+    ("The system rejects the change when the rule is not met.", 4),
+]
 
 # The lede over the executive summary. Authored, not derived: it unpacks
 # VERDICT word by word, so a different verdict needs a different unpacking.
@@ -169,6 +187,90 @@ DEPENDENCIES_PANEL = (
 # all stay, because those describe the limits of the AUDIT rather than the
 # performance of the auditor, and a reader needs them to weigh the result.
 SHOW_SELF_REVIEW = True
+
+# The closing panel under the "Start here" plan. OPTIONAL: set START_PANEL to
+# None and the engine drops the whole frame. The list itself is derived from
+# the run record, so this is only the caveat under it - what the ranking does
+# not know, or what would re-order it.
+# (heading, HTML prose - the second element is inserted raw, so &lt; if you
+# mean a literal <)
+START_PANEL = (
+    'What the ranking does not know',
+    'One or two sentences on what would re-order this list: a dependency the '
+    'arithmetic cannot see, or an estimate the team should correct.')
+
+# Whether the design was read as a design, and not only as a call graph.
+# OPTIONAL as a set: DESIGN_CREDIT = [] drops the frame and the other two
+# DESIGN_* names go unused. Fill all three or none.
+#
+# The frame exists because the balance matters. Crediting a considered piece of
+# architecture before listing what it raises is not politeness, it is accuracy
+# - and a team that thinks it is being marked reads every finding as an
+# accusation.
+DESIGN_FRAME = {
+    "title": 'What the design already gets right',
+    "eyebrow": 'Read as a design, not as a call graph',
+    "sub": 'The architecture',
+    "lede": 'One sentence on what was read and how.',
+    # Four (value, label) pairs. A value may be a number or a string.
+    "stats": [(0, 'diagrams read'), (0, 'questions raised'),
+              (0, 'of them for the client'), ('0', 'decisions already made')],
+    # (eyebrow, prose)
+    "intro": ('WHAT THIS FRAME IS',
+              'What was read, and why reading it changed the assessment.'),
+    "ask_label": 'WHAT IT RAISES',
+    "tail": 'One sentence closing the frame.',
+}
+# (heading, prose) - what the design genuinely gets right, named specifically.
+DESIGN_CREDIT = [
+    ('The decision that was already made', 'Why it was the right one.'),
+]
+# (finding id, severity, short tag, prose). Severity "Critical" tints the
+# panel red; it must be one of canvas.json's severity bands.
+DESIGN_ASK = [
+    ('F-1', 'Medium', 'The open question', 'What the design does not yet say.'),
+]
+
+# Whether the bar is reachable on this platform at all - validated, not
+# assumed. OPTIONAL as a set: PLATFORM_CEILING = [] drops the frame and the
+# other three PLATFORM_* names go unused. Fill all four or none.
+#
+# The frame pre-empts the one objection the deck otherwise invites: that L4 is
+# unreachable here, so the plan is uncostable. The honest answer is usually
+# three-way rather than two-way.
+PLATFORM_FRAME = {
+    "title": 'Is the bar reachable on this platform',
+    "eyebrow": 'Validated, not assumed',
+    "sub": 'The platform',
+    "lede": 'One sentence on how reachability was established.',
+    "stats": [(0, 'gates checked'), (0, 'reachable today'),
+              (0, 'reachable with work'), (0, 'not reachable')],
+    "group_ready": 'WHAT THE PLATFORM ALREADY GIVES YOU',
+    # (heading, HTML prose)
+    "cost_panel": ('What it costs to use it',
+                   'What adopting the platform capability actually takes.'),
+    "group_late": 'WHAT WAS LEARNED LATE',
+    "group_ceiling": 'WHERE THE PLATFORM IS THE CEILING',
+    "ceiling_panel": ('What that means for the plan',
+                      'How the ceiling changes what can be committed to.'),
+    "tail": 'One sentence closing the frame.',
+}
+# (dimension, capability, prose, how long it has existed). `age` is upper-cased
+# and suffixed with "BEFORE EXPORT", so write it as e.g. "18 months".
+PLATFORM_TIMELINE = [
+    ('Dimension', 'The capability the platform ships', 'What it does for you.',
+     '0 months'),
+]
+# (dimension, capability, how long it has existed) - shipped before the
+# engagement, found after. Same `age` convention.
+PLATFORM_LATE = [
+    ('Dimension', 'The capability nobody knew was there', '0 months'),
+]
+# (heading, the finding ids it explains, prose) - where the platform, not the
+# team, is what stops L4.
+PLATFORM_CEILING = [
+    ('What the platform will not do', 'F-1', 'Why, and what that leaves.'),
+]
 
 # Where two independent reviews landed differently, published rather than
 # reconciled silently. (what the second review found, where it lands, why)

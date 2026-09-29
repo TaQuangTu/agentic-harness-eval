@@ -8,3 +8,8 @@ content-*/
 !content-template/
 out/
 runs/
+
+# Per-machine Claude Code settings. .claude/launch.json is committed instead:
+# it serves out/ on 8801, which is what the artefacts skill's visual review
+# step tells you to open.
+.claude/settings.local.json

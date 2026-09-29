@@ -378,7 +378,15 @@ code,kbd,.mono{font-family:var(--mono)}
 .pill{display:inline-flex;align-items:center;gap:.34rem;font-size:.64rem;
   font-weight:800;letter-spacing:.1em;text-transform:uppercase;border-radius:999px;
   padding:.24rem .58rem;border:1px solid var(--edge);color:var(--ink2);
-  background:rgba(255,255,255,.05);white-space:nowrap;line-height:1.3}
+  background:rgba(255,255,255,.05);line-height:1.3;
+  /* A pill carries a dimension name, and real dimension names are long. With
+     white-space:nowrap the pill grew past its tile and .gt's overflow:hidden
+     sliced it off mid-word, silently: every one of the eight gate tiles lost
+     the end of a label and nothing said so. normal + anywhere wraps only when
+     the pill does not fit, so a pill that fits is unchanged and a pill that
+     does not keeps all of its text. Never truncate here - a clipped dimension
+     name is a lost fact, and an ellipsis is only a politer way to lose it. */
+  white-space:normal;overflow-wrap:anywhere;max-width:100%}
 .pill.gate{background:linear-gradient(180deg,var(--red),#B3161C);
   border-color:transparent;color:#fff;box-shadow:0 4px 14px -6px rgba(216,31,38,.9)}
 .pill.conf{background:rgba(255,255,255,.05)}
@@ -748,7 +756,11 @@ body.scrolled #cue{opacity:0;transform:translateX(-50%) translateY(14px)}
     rgba(216,31,38,.18) 4px 8px);
   transition:width .9s var(--ease) .28s}
 .live .track .gap{width:var(--gap)}
-.track .mark{position:absolute;top:-2px;bottom:-2px;left:var(--tgt);width:2px;
+/* Flush with the track, not proud of it: .track sets overflow:hidden to round
+   the fill's corners, so the 2px the mark used to claim above and below was
+   clipped away every time. It changed no pixel and made every track report
+   itself as clipping its own content. */
+.track .mark{position:absolute;top:0;bottom:0;left:var(--tgt);width:2px;
   background:#fff;opacity:0;box-shadow:0 0 10px rgba(255,255,255,.9);
   transition:opacity .45s ease .6s}
 .live .track .mark{opacity:1}
@@ -1153,7 +1165,14 @@ body.pal #pal{display:block;animation:fade .2s ease both}
      an uppercase label and the first thing to give up, so it goes first and the
      size follows only as far as it must; measured back at 55px for the longest,
      inside a 70px column. */
-  .cplot .cb>.role{font-size:.52rem;letter-spacing:.04em}
+  /* Tracking all the way to zero, so the size does not have to go below 9px.
+     .52rem is 8.32px, under the floor the visual audit holds prose and labels
+     to, and it was buying room the tracking could have given up instead. At
+     9px with no tracking the longest label, "Measurement", measures 70px in
+     the 74px column a 360px viewport leaves - against 74px in 74px if the
+     tracking is kept, which is the labels-touching failure this rule exists to
+     prevent. */
+  .cplot .cb>.role{font-size:9px;letter-spacing:0}
   /* The cover's own content measures 980px at 360x640, so it overflows the
      viewport by a third no matter how much the reserve grows - and a fixed cue
      then sits on whatever happens to be under it, which the matrix caught as
