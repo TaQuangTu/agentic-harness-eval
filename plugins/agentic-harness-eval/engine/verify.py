@@ -863,6 +863,26 @@ def main():
               "so either the ignore rule or the claim is wrong -- and it must "
               "not be the claim." % ", ".join(_exposed))
 
+        # Same class as the check count: a figure about the code, kept by hand
+        # in prose. The README argues for two skills rather than one on the
+        # grounds that merged they would be N lines, and N was 924 against an
+        # actual 1013. The argument is right and the number was evidence for
+        # it, which is exactly the kind of number that must not be stale.
+        _skills = os.path.join(os.path.dirname(config.ENGINE_DIR), "skills")
+        _lines = 0
+        for _base, _, _files in os.walk(_skills):
+            for _f in _files:
+                if _f == "SKILL.md":
+                    with open(os.path.join(_base, _f), encoding="utf-8") as _h:
+                        _lines += sum(1 for _ in _h)
+        _claim = re.search(r"Merged,?\s+that\s+is\s+([\d,]+)\s+lines", _rm)
+        check("the README's merged-skill line count matches the skills",
+              bool(_claim) and int(_claim.group(1).replace(",", "")) == _lines,
+              "the README says merged the two skills are %s lines and they are "
+              "%d. It is the evidence for splitting them, so it has to be the "
+              "real number."
+              % (_claim.group(1) if _claim else "no number", _lines))
+
         # +1 for this check itself, which is the last one appended.
         _total = len(RESULTS) + 1
         _claimed = sorted({int(m) for m in re.findall(

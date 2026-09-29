@@ -9,7 +9,7 @@
 ![Python](https://img.shields.io/badge/python-3.11+-3776AB?style=flat-square)
 ![Commands](https://img.shields.io/badge/slash_commands-2-1F883D?style=flat-square)
 ![Skills](https://img.shields.io/badge/skills-2-1F883D?style=flat-square)
-![Gate checks](https://img.shields.io/badge/consistency_checks-91-FFCC2C?style=flat-square)
+![Gate checks](https://img.shields.io/badge/consistency_checks-92-FFCC2C?style=flat-square)
 ![OWASP](https://img.shields.io/badge/OWASP-ASI01–ASI10-000000?style=flat-square)
 
 <br>
@@ -45,7 +45,7 @@ Two failure modes this is built against:
 
 ## How it works — the whole thing in one picture
 
-<img src="assets/pipeline.svg" alt="The solution feeds /harness-eval, which writes one JSON run record. /health-check-artefacts reads that record and builds the Word report and the HTML scroll story. verify.py runs 91 consistency checks and fails the build on any mismatch." width="100%">
+<img src="assets/pipeline.svg" alt="The solution feeds /harness-eval, which writes one JSON run record. /health-check-artefacts reads that record and builds the Word report and the HTML scroll story. verify.py runs 92 consistency checks and fails the build on any mismatch." width="100%">
 
 <details>
 <summary>Same pipeline as a flowchart, if you prefer it that way</summary>
@@ -74,7 +74,7 @@ flowchart LR
 
     G["<b>Word report</b><br/>.docx"]
     H["<b>Scroll story</b><br/>single-file .html"]
-    I{{"<b>verify.py</b><br/>91 consistency checks"}}
+    I{{"<b>verify.py</b><br/>92 consistency checks"}}
 
     A --> S1
     S1 -- "MCP tools write" --> D
@@ -493,7 +493,7 @@ It looks like one job, so the natural instinct is one skill. It is two, delibera
 | **Rerun cost** | Expensive — it is the assessment | Cheap — rebuild ten times while fixing a layout gate |
 
 Claude Code loads a skill's **entire** `SKILL.md` the moment it triggers. Merged, that is
-924 lines, so every scoring turn would carry build mechanics it cannot use yet, and every
+1,013 lines, so every scoring turn would carry build mechanics it cannot use yet, and every
 rebuild would drag along a canvas it no longer needs.
 
 **Two skills. One plugin. One install.** And they are wired in both directions — `/harness-eval`
@@ -690,7 +690,7 @@ agentic-harness-eval/
     │   ├── build_all.py                entry point, enforces build order
     │   ├── gen_report.py  build_docx.py
     │   ├── gen_deck.py    deck_theme.py  diagrams.py
-    │   ├── verify.py                   THE GATE — 91 checks, exits non-zero
+    │   ├── verify.py                   THE GATE — 92 checks, exits non-zero
     │   ├── contract.py                 what the engine needs from a content pack
     │   ├── deck_audit.py               the visual review, carried inside the deck
     │   └── config.py
