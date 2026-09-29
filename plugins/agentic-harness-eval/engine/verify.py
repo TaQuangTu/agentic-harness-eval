@@ -10,6 +10,7 @@ Run it on its own after a build, or let build_all.py run it as the last step:
     python engine/verify.py --content content-x --run runs/x.json --out out
 """
 import ast
+import fnmatch
 import json
 import os
 import re
@@ -815,6 +816,52 @@ def main():
               "control, so a README that omits it misdescribes the "
               "instrument's honesty guarantee."
               % (_n_verdicts, " and ".join(_wrong)))
+
+        # The README's strongest safety claim is that the repo refuses a
+        # client's material "rather than relying on anyone remembering". It was
+        # not true. `content-*/` does not match `content/` -- the glob needs
+        # the literal hyphen -- and `content/` is both the engine's default and
+        # the path the artefacts skill and its command tell an operator to
+        # type. Every documented route led to the one directory git would have
+        # offered to commit.
+        #
+        # So take the content directories our own documentation names and hold
+        # .gitignore to them. Placeholder forms like content-<engagement> are
+        # resolved to a concrete example first, because the pattern that has to
+        # match is the one the operator ends up with.
+        _ignore = os.path.join(_repo, ".gitignore")
+        _docs = [_readme, _ignore]
+        for _base, _, _files in os.walk(os.path.dirname(config.ENGINE_DIR)):
+            _docs += [os.path.join(_base, f) for f in _files
+                      if f.endswith(".md")]
+        _named = set()
+        for _d in _docs:
+            if not os.path.isfile(_d):
+                continue
+            with open(_d, encoding="utf-8") as _h:
+                # Only tokens that actually look like a pack directory. These
+                # files discuss the flag in prose as well as showing it in
+                # commands ("--content is omitted", "every --content path"),
+                # and a bare \S+ capture harvests "is" and "path" and reports
+                # them as exposed directories. Packs are named content*; that
+                # is the convention the ignore rule is built on.
+                for _m in re.findall(r"--content\s+(content[^\s\\]*)",
+                                     _h.read()):
+                    _named.add(re.sub(r"<[^>]+>", "acme", _m.rstrip("/")))
+        _pats = []
+        with open(_ignore, encoding="utf-8") as _h:
+            _pats = [ln.strip().rstrip("/") for ln in _h
+                     if ln.strip() and not ln.startswith(("#", "!"))]
+        _exposed = sorted(d for d in _named
+                          if not any(fnmatch.fnmatch(d, p) for p in _pats))
+        check("every content pack path the docs name is refused by .gitignore",
+              not _exposed,
+              "the documentation tells an operator to put a content pack in "
+              "%s, and .gitignore does not cover it. A content pack holds the "
+              "client's narrative and candid analysis. The README claims the "
+              "repo refuses this rather than relying on anyone remembering, "
+              "so either the ignore rule or the claim is wrong -- and it must "
+              "not be the claim." % ", ".join(_exposed))
 
         # +1 for this check itself, which is the last one appended.
         _total = len(RESULTS) + 1
