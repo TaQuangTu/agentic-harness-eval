@@ -10,6 +10,7 @@ Run it on its own after a build, or let build_all.py run it as the last step:
     python engine/verify.py --content content-x --run runs/x.json --out out
 """
 import ast
+import json
 import os
 import re
 import sys
@@ -763,6 +764,71 @@ def main():
           not _stray,
           "%d inline event handlers in the deck body, outside the one script "
           "block we emit - these came from interpolated content" % len(_stray))
+
+    # 12. The repo's own README, held to the repo's own rule.
+    #
+    #     "A number exists in exactly one place" is the first of the two rules
+    #     this instrument exists to protect, and the README was breaking it:
+    #     it said 67 consistency checks while this file ran 87, and "four
+    #     fixed forms" while the canvas defined five. Both had been wrong
+    #     across more than one release. Nothing failed, because every gate we
+    #     had pointed at the generated artefacts and none pointed at the
+    #     document a reader meets first.
+    #
+    #     These run last because the check count is only known once the rest
+    #     of the run is in RESULTS. Keep them last, and keep them counting
+    #     themselves.
+    #
+    #     Skipped entirely outside a checkout: the plugin installs without the
+    #     repo root, so the file genuinely is not there. That is inapplicable,
+    #     not loosened -- the checks are unconditional whenever it exists.
+    _repo = os.path.dirname(os.path.dirname(os.path.dirname(config.ENGINE_DIR)))
+    _readme = os.path.join(_repo, "README.md")
+    if os.path.isfile(_readme):
+        with open(_readme, encoding="utf-8") as _h:
+            _rm = _h.read()
+
+        _engine_mods = sorted(f for f in os.listdir(config.ENGINE_DIR)
+                              if f.endswith(".py") and not f.startswith("__"))
+        _unnamed = [f for f in _engine_mods if f not in _rm]
+        check("the README's repository layout names every engine module",
+              not _unnamed,
+              "engine/%s exists and the README's layout block does not mention "
+              "it, so a reader is told the engine is smaller than it is. "
+              "contract.py and deck_audit.py were both missing this way."
+              % ", engine/".join(_unnamed))
+
+        _canvas = os.path.join(os.path.dirname(config.ENGINE_DIR),
+                               "server", "canvas.json")
+        with open(_canvas, encoding="utf-8") as _h:
+            _n_verdicts = len(json.load(_h)["verdicts"])
+        _words = {3: "three", 4: "four", 5: "five", 6: "six", 7: "seven"}
+        _want = _words.get(_n_verdicts, str(_n_verdicts))
+        _wrong = sorted({w for w in re.findall(
+            r"\b(three|four|five|six|seven|\d+)\s+(?:fixed\s+)?(?:verdict\s+)?"
+            r"forms\b", _rm, re.I)} - {_want})
+        check("the README states as many verdict forms as the canvas defines",
+              not _wrong,
+              "the canvas defines %d verdicts and the README says %s. The "
+              "fifth form, 'Incomplete - not assessable', is the one that "
+              "stops an unanswered question being reported as a failed "
+              "control, so a README that omits it misdescribes the "
+              "instrument's honesty guarantee."
+              % (_n_verdicts, " and ".join(_wrong)))
+
+        # +1 for this check itself, which is the last one appended.
+        _total = len(RESULTS) + 1
+        _claimed = sorted({int(m) for m in re.findall(
+            r"consistency_checks-(\d+)|(?:^|\s)(\d+)\s+(?:consistency\s+)?"
+            r"checks\b|—\s*(\d+)\s+checks\b", _rm)
+            for m in ([m] if isinstance(m, str) else m) if m})
+        check("the README states the number of checks this file actually runs",
+              _claimed == [_total],
+              "this run performed %d checks and the README advertises %s. The "
+              "count is quoted in the badge, the diagram alt text, the "
+              "flowchart and the layout block -- all four are one number that "
+              "lives in this file, so update every one of them."
+              % (_total, ", ".join(str(c) for c in _claimed) or "no number"))
 
     failed = [name for name, ok, _ in RESULTS if not ok]
     print("%d checks, %d passed, %d failed"

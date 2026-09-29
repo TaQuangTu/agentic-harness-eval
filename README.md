@@ -9,7 +9,7 @@
 ![Python](https://img.shields.io/badge/python-3.11+-3776AB?style=flat-square)
 ![Commands](https://img.shields.io/badge/slash_commands-2-1F883D?style=flat-square)
 ![Skills](https://img.shields.io/badge/skills-2-1F883D?style=flat-square)
-![Gate checks](https://img.shields.io/badge/consistency_checks-67-FFCC2C?style=flat-square)
+![Gate checks](https://img.shields.io/badge/consistency_checks-90-FFCC2C?style=flat-square)
 ![OWASP](https://img.shields.io/badge/OWASP-ASI01–ASI10-000000?style=flat-square)
 
 <br>
@@ -45,7 +45,7 @@ Two failure modes this is built against:
 
 ## How it works — the whole thing in one picture
 
-<img src="assets/pipeline.svg" alt="The solution feeds /harness-eval, which writes one JSON run record. /health-check-artefacts reads that record and builds the Word report and the HTML scroll story. verify.py runs 67 consistency checks and fails the build on any mismatch." width="100%">
+<img src="assets/pipeline.svg" alt="The solution feeds /harness-eval, which writes one JSON run record. /health-check-artefacts reads that record and builds the Word report and the HTML scroll story. verify.py runs 90 consistency checks and fails the build on any mismatch." width="100%">
 
 <details>
 <summary>Same pipeline as a flowchart, if you prefer it that way</summary>
@@ -74,7 +74,7 @@ flowchart LR
 
     G["<b>Word report</b><br/>.docx"]
     H["<b>Scroll story</b><br/>single-file .html"]
-    I{{"<b>verify.py</b><br/>67 consistency checks"}}
+    I{{"<b>verify.py</b><br/>90 consistency checks"}}
 
     A --> S1
     S1 -- "MCP tools write" --> D
@@ -239,18 +239,21 @@ The clusters are a **causal chain**, not four independent scores.
 
 ---
 
-## The verdict — four forms, and it is never a number
+## The verdict — five forms, and it is never a number
 
-<img src="assets/verdict.svg" alt="The four fixed verdict forms — Ready, Ready with conditions, Not ready remediable, Not ready rebuild — each with the exact condition that produces it." width="100%">
+<img src="assets/verdict.svg" alt="The five fixed verdict forms — Incomplete not assessable, Ready, Ready with conditions, Not ready remediable, Not ready rebuild — each with the exact condition that produces it." width="100%">
 
 <details>
-<summary>How the four forms are reached — the decision path</summary>
+<summary>How the five forms are reached — the decision path</summary>
 
 <br>
 
 ```mermaid
 flowchart TD
-    START(["23 dimensions scored"]) --> Q1{"All 8 gates<br/>at L4?"}
+    START(["23 dimensions scored"]) --> Q0{"Is any <b>gate</b><br/>Not assessed?"}
+
+    Q0 -- Yes --> V0["<b>INCOMPLETE — NOT ASSESSABLE</b><br/><i>a finding against the engagement</i>"]
+    Q0 -- No --> Q1{"All 8 gates<br/>at L4?"}
 
     Q1 -- No --> Q4{"Can the gap be<br/>scoped and estimated?"}
     Q1 -- Yes --> Q2{"Every dimension<br/>at L3 or above?"}
@@ -268,6 +271,7 @@ flowchart TD
     style V2 fill:#FFCC2C,stroke:#8A6D00,color:#000
     style V3 fill:#E8710A,stroke:#7A3B00,color:#fff
     style V4 fill:#C1121F,stroke:#5C0009,color:#fff
+    style V0 fill:#6E7781,stroke:#30363D,color:#fff
     style START fill:#F5F5F5,stroke:#353535,color:#000
 ```
 
@@ -276,8 +280,16 @@ flowchart TD
 > **The verdict is not a score, and the 23 dimensions are never averaged into one number.**
 > Averaging destroys the only useful signal the assessment produces — which dimension is
 > the bottleneck. Mixed maturity across dimensions is the **norm**, not a failure. The
-> verdict is stated **once**, in the executive summary, in one of the four fixed forms, and
+> verdict is stated **once**, in the executive summary, in one of the five fixed forms, and
 > never restated in softer terms elsewhere.
+
+> ### Why the fifth form exists
+> **Incomplete — not assessable** is tested *first*, before any of the other four. If the
+> evidence for a gating dimension never arrived, the honest output is not
+> *Not ready* — that reads as a judgement on the solution, and it is a judgement on the
+> engagement. Without this form the instrument's own arithmetic converts an unanswered
+> question into a failed control, which is the exact dishonesty the three assessment modes
+> exist to prevent.
 
 <br>
 
@@ -678,7 +690,9 @@ agentic-harness-eval/
     │   ├── build_all.py                entry point, enforces build order
     │   ├── gen_report.py  build_docx.py
     │   ├── gen_deck.py    deck_theme.py  diagrams.py
-    │   ├── verify.py                   THE GATE — 67 checks, exits non-zero
+    │   ├── verify.py                   THE GATE — 90 checks, exits non-zero
+    │   ├── contract.py                 what the engine needs from a content pack
+    │   ├── deck_audit.py               the visual review, carried inside the deck
     │   └── config.py
     │
     └── content-template/               copy, rename, fill in
