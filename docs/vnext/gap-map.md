@@ -150,6 +150,32 @@ go?" -- not as a plan to do it.
 No v1 dimension is proposed for deletion. That is itself a result: the canvas's
 subject coverage is sound and the argument is entirely about depth.
 
+### Two ladders that score the wrong direction
+
+Both found by classifying the brief's criteria one at a time against the level
+descriptors, and both are defects in our ladder rather than gaps against the
+brief. Neither is on a gate, which is why neither has bitten yet.
+
+**D10 Human-Agent Interaction puts "human on the loop" above "human in the
+loop".** L3 reads "Human reviews in the loop"; L4 reads "Human on the loop".
+On the loop is the weaker involvement -- the human monitors and may intervene,
+rather than approving each action -- so on a solution where a human decision
+maker of record is *required*, the canvas scores compliance as less mature than
+the thing the requirement exists to prevent. L4's "automation bias countered by
+requiring a recorded judgement" pulls the other way, which is why this reads as
+a maturity ladder rather than an obvious error, but the ordering is still wrong.
+
+The fix is not to swap the rungs. Both shapes are right for different systems,
+which is exactly what the autonomy class this branch added is for: at
+`A4_act_autonomously` on-the-loop is the mature answer, and at
+`A3_act_with_approval` in-the-loop is. The bar already scales by class; the
+*descriptor* does not. Canvas v2.
+
+**D11 Workflow & Process makes "always running" part of the go-live bar.** L4
+requires "always running with priorities set by the human". An agent that runs
+on demand or in a nightly batch fails L4 through an operating-model choice, not
+a defect. A maturity bar should not bundle a deployment shape into it.
+
 ---
 
 ## What this branch builds, and what it does not
