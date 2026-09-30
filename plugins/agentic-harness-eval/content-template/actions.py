@@ -15,12 +15,21 @@ missing, so an unwritten action stops the build rather than shipping an empty
 table cell. Keep that guard: an action plan with holes in it is worse than no
 build.
 
-Start empty and fill it as findings land.
+The entries below correspond to the eight placeholder findings in this pack's
+run.json, which exist so a clean checkout builds. Delete both together when the
+first real finding lands -- a placeholder that survives into an engagement is
+worse than an empty table, because it reads as a judgement nobody made.
 """
 
 ACTION = {
-    # 1: "Put prompts, rules and thresholds under version control with an "
-    #    "approval record per change",
+    1: "PLACEHOLDER. Replace with one imperative sentence naming the change",
+    2: "PLACEHOLDER. Replace with one imperative sentence naming the change",
+    3: "PLACEHOLDER. Replace with one imperative sentence naming the change",
+    4: "PLACEHOLDER. Replace with one imperative sentence naming the change",
+    5: "PLACEHOLDER. Replace with one imperative sentence naming the change",
+    6: "PLACEHOLDER. Replace with one imperative sentence naming the change",
+    7: "PLACEHOLDER. Replace with one imperative sentence naming the change",
+    8: "PLACEHOLDER. Replace with one imperative sentence naming the change",
 }
 
 # Which discipline does the work. One per finding, full coverage enforced at
@@ -57,7 +66,14 @@ ACTION = {
 # a backlog of dev tickets, and it is the part that silently does not get done
 # when it is filed among them.
 DISCIPLINE = {
-    # 1: "Agent",
+    1: "Platform",
+    2: "Governance",
+    3: "OutSystems",
+    4: "Agent",
+    5: "Testing",
+    6: "Governance",
+    7: "Model",
+    8: "Governance",
 }
 
 # The Owner column. Both tables and the deck read these, so an engagement that

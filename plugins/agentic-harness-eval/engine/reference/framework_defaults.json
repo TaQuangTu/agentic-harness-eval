@@ -1,0 +1,38 @@
+{
+  "as_of": "2026-09-30",
+  "verification": "secondary",
+  "source_refs": [
+    "PDX Agentic Harness v-next build brief, section 18.3",
+    "Vendor documentation for each framework listed, read rather than tested"
+  ],
+  "note": "What a framework gives you when you accept its defaults. This exists because the most useful question to open a technical session with is not 'what controls do you have' but 'which of your framework's defaults did you change'. verification is 'secondary': these were read from documentation, not established by running each framework, and the report must not present them as observed facts about the client's system.",
+  "caveat": {
+    "statement": "Nothing in this file is evidence about a client solution. It sets the expectation an assessor tests against; the finding always comes from reading the client's code.",
+    "why": "A default is a starting point, and a team that changed it deserves the credit while a team that did not deserves to be asked whether that was a decision."
+  },
+  "defaults": {
+    "generic_orchestrator": {
+      "tool_authorisation": "Tools registered at build time are callable at any step. Per-call argument constraints are the developer's to add.",
+      "human_in_the_loop": "Absent unless the developer builds it.",
+      "step_limit": "Usually present as a recursion or iteration cap, often defaulted high enough to be a cost control rather than a safety one.",
+      "tool_identity": "The tool layer holds its own credentials and acts as the application, not as the end user. Carrying the caller's authority through is the developer's to add.",
+      "retrieved_content_trust": "Retrieved documents and tool results enter the context with the same trust as the system prompt.",
+      "tracing": "Available, commonly off or console-only until a backend is configured."
+    },
+    "hosted_agent_platforms": {
+      "tool_authorisation": "Configured per agent in the platform console; the record of who changed it lives in the platform, not the repository, which is why a repository read alone cannot establish it.",
+      "data_egress": "Prompt and completion content leaves the customer boundary by design. Whether it is retained, and for how long, is a per-tier setting.",
+      "residency": "Regional inference is generally opt-in, not the default."
+    },
+    "mcp_servers": {
+      "tool_authorisation": "A connected server exposes its whole tool surface. Selecting a subset is the client's to configure.",
+      "trust_boundary": "Tool descriptions from a server are model-visible text and are an injection surface.",
+      "credential_scope": "Servers commonly hold a long-lived token with the full scope of the account that created it."
+    }
+  },
+  "how_to_use": [
+    "Read this before the technical session, not during the report.",
+    "Ask which defaults were changed, and ask for the diff that changed them.",
+    "An unchanged default is not automatically a finding. An unexamined one is."
+  ]
+}

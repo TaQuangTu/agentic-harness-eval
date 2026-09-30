@@ -4,7 +4,29 @@ __pycache__/
 # Engagement content packs and their outputs. content-template/ is the stub
 # that ships; anything copied from it holds a real client's material and must
 # never be committed.
+#
+# BOTH lines are load-bearing. `content-*/` does not match `content/` -- the
+# glob needs the literal hyphen -- and `content/` is the engine's default when
+# --content is omitted (engine/config.py) and the exact path the artefacts
+# skill and the /health-check-artefacts command tell an operator to use. So the
+# one directory our own instructions steer people to was the one directory git
+# would have offered to commit, holding the client's narrative and candid
+# analysis. verify.py now checks every --content path in the docs against this
+# file, because the README claims the repo refuses client material rather than
+# relying on anyone remembering, and that claim has to be true.
+content/
 content-*/
 !content-template/
-out/
 runs/
+
+# Built artefacts. `out-*/` for the same reason as `content-*/`: --out takes any
+# directory, an operator building two engagements side by side names them, and a
+# built report is the client's material in full -- findings, candid analysis,
+# named owners -- in a file git would otherwise have offered to commit.
+out/
+out-*/
+
+# Per-machine Claude Code settings. .claude/launch.json is committed instead:
+# it serves out/ on 8801, which is what the artefacts skill's visual review
+# step tells you to open.
+.claude/settings.local.json

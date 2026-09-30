@@ -11,7 +11,9 @@ the deck and the Word report cannot disagree with each other.
 import json
 import os
 
+import canvas
 import config
+import outcomes
 
 import actions
 import brand
@@ -22,19 +24,33 @@ RUN = json.load(open(config.RUN_FILE, encoding="utf-8"))
 SCORES = {int(k): v for k, v in RUN["scores"].items()}
 FINDINGS = {int(k): v for k, v in RUN["findings"].items()}
 
-CLUSTERS = ["foundation", "governance", "delivery", "outcomes"]
-CLUSTER_LABEL = {
-    "foundation": "Foundation",
-    "governance": "Governance",
-    "delivery": "Delivery",
-    "outcomes": "Outcomes",
-}
-CLUSTER_DIMS = {
-    "foundation": [1, 2, 3, 4],
-    "governance": [5, 6, 7, 8, 9],
-    "delivery": [10, 11, 12, 13, 14, 15, 16, 17, 18],
-    "outcomes": [19, 20, 21, 22, 23],
-}
+
+def target(dim_id):
+    """The bar for this dimension on this engagement. One definition, imported.
+
+    Read this rather than `SCORES[d]["target_level"]`: the recorded value is
+    the canvas default frozen at the moment the score was written, and an
+    engagement profile added afterwards would not be in it.
+    """
+    return canvas.target_level(dim_id, RUN)
+
+
+def at_bar(dim_id):
+    return canvas.at_bar(SCORES[dim_id], dim_id, RUN)
+
+
+def gate_state(dim_id):
+    return outcomes.gate_state(SCORES[dim_id], dim_id, at_bar(dim_id))
+
+
+CLUSTERS = list(canvas.CLUSTER_KEYS)
+# Short label for a table cell. The canvas's own label for `outcomes` is
+# "Outcomes & Learning", which is the right name for the cluster and the wrong
+# width for a column, so the report shortens the first word. Derived from the
+# canvas rather than transcribed, so a renamed cluster cannot go unnoticed here.
+CLUSTER_LABEL = {c["key"]: c["label"].split(" & ")[0]
+                 for c in canvas.CANVAS["clusters"]}
+CLUSTER_DIMS = {k: list(v) for k, v in canvas.CLUSTER_DIMS.items()}
 # Report display names follow the template's wording, not the canvas ids.
 DISPLAY = {
     1: "Purpose & Value",
@@ -98,6 +114,33 @@ def gate_cell(dim_id):
     return "Gate" if SCORES[dim_id]["gate"] else "—"
 
 
+def mode_cell(dim_id):
+    # Read the recorded mode. This column used to be the literal string "Assessed"
+    # on every row, so a dimension nobody could examine printed as one that was --
+    # the report asserted coverage it did not have.
+    #
+    # Defaulting to "Assessed" when the key is absent reintroduces exactly that
+    # defect for any record written before the field existed or edited by hand,
+    # and it did: verify.py applied the same default, so the check that compares
+    # the printed mode against the recorded one was comparing a default with
+    # itself and could not fail. A missing mode is not an assessed dimension --
+    # it is a record we cannot honestly render, so say so and stop.
+    try:
+        return SCORES[dim_id]["assessment_mode"]
+    except KeyError:
+        raise SystemExit(
+            "run record: dimension %d has no assessment_mode. Every score "
+            "carries Assessed / Advisory / Not assessed, and the report will "
+            "not guess: guessing is how a dimension nobody examined prints as "
+            "one that was. Re-record it with record_score, which always writes "
+            "the field." % dim_id)
+
+
+def level_cell(dim_id):
+    lvl = SCORES[dim_id]["level"]
+    return "L%d" % lvl if lvl is not None else "NO SCORE"
+
+
 def dimension_scores_table():
     out = [
         row(["#", "Cluster", "Dimension", "Level", "Target", "Gate", "Mode",
@@ -109,8 +152,8 @@ def dimension_scores_table():
             s = SCORES[d]
             out.append(row([
                 str(d), CLUSTER_LABEL[cluster], DISPLAY[d],
-                "L%d" % s["level"], "L%d" % s["target_level"], gate_cell(d),
-                "Assessed", s["confidence"], str(dim_finding_count(d)),
+                level_cell(d), "L%d" % target(d), gate_cell(d),
+                mode_cell(d), s["confidence"], str(dim_finding_count(d)),
             ]))
     return "\n".join(out)
 
@@ -121,10 +164,9 @@ def levels_table(cluster):
         row(["---"] * 6),
     ]
     for d in CLUSTER_DIMS[cluster]:
-        s = SCORES[d]
         out.append(row([
-            DISPLAY[d], "L%d" % s["level"], "L%d" % s["target_level"],
-            gate_cell(d), "Assessed", str(dim_finding_count(d)),
+            DISPLAY[d], level_cell(d), "L%d" % target(d),
+            gate_cell(d), mode_cell(d), str(dim_finding_count(d)),
         ]))
     return "\n".join(out)
 
@@ -202,7 +244,7 @@ def action_table(before_go_live):
         out.append(row([
             str(i), "F-%s" % f["finding_id"],
             ACTION[int(f["finding_id"])], DISPLAY[d], f["severity"],
-            "L%d" % SCORES[d]["target_level"], f["complexity"],
+            "L%d" % target(d), f["complexity"],
             DISCIPLINE[int(f["finding_id"])],
             actions.OWNER_CELL,
         ]))
@@ -257,6 +299,7 @@ def counts():
     for f in FINDINGS.values():
         sev[f["severity"]] = sev.get(f["severity"], 0) + 1
     before = action_rows(True)
+    gate_counts = outcomes.summary(SCORES, at_bar)
     c = {
         "N_FINDINGS": len(FINDINGS),
         "N_BEFORE": len(before),
@@ -273,8 +316,30 @@ def counts():
         "N_HIGH": sev.get("High", 0),
         "N_MEDIUM": sev.get("Medium", 0),
         "N_LOW": sev.get("Low", 0),
-        "N_GATES_AT_L4": sum(1 for s in SCORES.values() if s["gate"] and s["level"] >= 4),
-        "N_BELOW_L3": sum(1 for s in SCORES.values() if s["level"] < 3),
+        # A dimension with no level is counted in neither direction. It is not at
+        # the bar and it is not below the floor -- nobody looked.
+        #
+        # This used to be `level >= 4` here and `level >= target_level` in the
+        # deck. The two agree while every gate's target is 4, so the
+        # disagreement was latent, which is worse than a live one: the headline
+        # count and the gate tiles would have silently parted company the first
+        # time a profile moved a bar. Both now call canvas.at_bar.
+        "N_GATES_AT_BAR": sum(1 for d in canvas.GATE_IDS if at_bar(d)),
+        "N_BELOW_L3": sum(
+            1 for s in SCORES.values()
+            if s["level"] is not None and s["level"] < canvas.HARD_FLOOR),
+        "N_NOT_ASSESSED": sum(1 for s in SCORES.values() if s["level"] is None),
+        "GATE_BAR": canvas.bar_label(RUN),
+        "N_GATES": canvas.N_GATES,
+        "N_DIMENSIONS": canvas.N_DIMENSIONS,
+        # The five gate outcome states. A gate nobody could assess is not a
+        # gate that failed, and until these existed the report could not say so
+        # in a number.
+        "N_GATE_PASS": gate_counts["PASS"],
+        "N_GATE_FAIL_CONFIRMED": gate_counts["FAIL_CONFIRMED"],
+        "N_GATE_NOT_DEMONSTRATED": gate_counts["FAIL_NOT_DEMONSTRATED"],
+        "N_GATE_CNA": gate_counts["CNA"],
+        "N_GATE_NA": gate_counts["NA"],
         "N_START_HERE": N_START,
         "N_LOW_EFFORT": sum(
             1 for f in FINDINGS.values() if f["complexity"] == "Low"),
@@ -300,8 +365,13 @@ def counts():
         for band in ("Critical", "High", "Medium", "Low"):
             c["N_%s_%s" % (key, band.upper().replace(" ", ""))] = sum(
                 1 for f in fs if f["severity"] == band)
-        levels = [SCORES[d]["level"] for d in CLUSTER_DIMS[cluster]]
-        c["AVG_" + key] = "%.2f" % (sum(levels) / len(levels))
+        # Averaged over what was assessed, never over what was assumed. An
+        # unassessed dimension entering as a number would drag the cluster toward
+        # a position nobody observed.
+        levels = [SCORES[d]["level"] for d in CLUSTER_DIMS[cluster]
+                  if SCORES[d]["level"] is not None]
+        c["AVG_" + key] = "%.2f" % (sum(levels) / len(levels)) if levels else "no score"
+        c["COVERAGE_" + key] = "%d of %d" % (len(levels), len(CLUSTER_DIMS[cluster]))
     return c
 
 

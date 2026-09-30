@@ -1,0 +1,52 @@
+{
+  "as_of": "2026-09-30",
+  "verification": "verified",
+  "source_refs": [
+    "PDX Agentic Harness v-next build brief, section 16.3",
+    "ISA 705 (Revised) -- wording of a disclaimer versus an adverse opinion"
+  ],
+  "note": "The wording rules exist because the renderer, not the assessor, is where the overclaim happens. An assessor who carefully writes could not confirm loses to a template that prints FAILED above it in red.",
+  "rules": {
+    "not_demonstrated": {
+      "applies_to": "Any finding, gate tile, table cell or narrative sentence whose state is FAIL_NOT_DEMONSTRATED or CNA.",
+      "must_not_contain": [
+        "unsafe",
+        "insecure",
+        "fails",
+        "failed",
+        "failing",
+        "non-compliant",
+        "noncompliant",
+        "vulnerable",
+        "vulnerability",
+        "breach",
+        "breached",
+        "deficient",
+        "inadequate",
+        "exposed",
+        "at risk"
+      ],
+      "preferred_openers": [
+        "Could not confirm",
+        "Not demonstrated",
+        "No evidence was provided that",
+        "The assessment did not establish"
+      ],
+      "why": "Every word on the prohibited list asserts a state of the world. The only state established is a state of our knowledge. A client who disproves one such sentence has been handed a reason to discount every other sentence in the report, including the ones that were right."
+    },
+    "confirmed_deficient": {
+      "applies_to": "Any finding whose state is FAIL_CONFIRMED.",
+      "requires_evidence_grade": ["E3", "E4"],
+      "why": "The language of failure is available, and is the right language, once somebody has looked. EG-5 is what buys the right to use it."
+    },
+    "verdict": {
+      "applies_to": "The verdict.",
+      "rule": "State it once, in one of the five fixed forms, and never restate it in softer terms.",
+      "why": "A verdict restated is a verdict negotiated. The single most common way an assessment loses its force is an executive summary that says the same thing more kindly."
+    }
+  },
+  "severity_language": {
+    "note": "Severity describes the consequence if the weakness is real. It does not upgrade the confidence that it is real.",
+    "why": "A Critical rating on a not-demonstrated finding reads as a confirmed critical weakness to every reader who does not study the methodology page, which is all of them."
+  }
+}

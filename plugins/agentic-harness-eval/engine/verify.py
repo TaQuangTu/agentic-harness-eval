@@ -9,11 +9,16 @@ Run it on its own after a build, or let build_all.py run it as the last step:
 
     python engine/verify.py --content content-x --run runs/x.json --out out
 """
+import ast
+import fnmatch
+import json
+import os
 import re
 import sys
 import zipfile
 
 import config
+import contract
 import gen_report as gen
 
 import actions
@@ -68,6 +73,17 @@ def main():
         left = re.findall(r"\{\{[A-Z0-9_]{2,}\}\}", text)
         check("no unresolved {{MARKER}} in the %s" % label, not left,
               "%d found, first %s" % (len(left), left[0] if left else ""))
+
+    # 1b. Renderer source that leaked into the prose instead of being run.
+    #     A broken edit once shipped the literal `" + BAR_LABEL + "` into the
+    #     deck's gate section and every check above passed, because no check
+    #     read that sentence. This one reads all of them.
+    _leak = re.compile(r'"\s*\+\s*[A-Za-z_]\w*|[A-Za-z_]\w*\s*\+\s*"'
+                       r'|%\([a-z_]+\)s|%s(?![a-z])')
+    for label, text in (("report", md), ("deck", page)):
+        left = _leak.findall(text)
+        check("no unrendered renderer source in the %s" % label, not left,
+              "%d found, first %r" % (len(left), left[0] if left else ""))
 
     # 2. Every F-n, D-n and A-n reference resolves to a register row.
     dep_ids = set(int(d[0][2:]) for d in registers.DEPENDENCIES)
@@ -133,11 +149,200 @@ def main():
           from_run.get("Critical", 0) == counts["N_CRITICAL"],
           "%r vs %r" % (from_run.get("Critical", 0), counts["N_CRITICAL"]))
 
+    # ------------------------------------------------ 5b. assessment cover ---
+    # One defect class, guarded from four sides: an artefact asserting that a
+    # dimension was examined when it was not. gen_report wrote the literal
+    # string "Assessed" into every Mode cell of the scoreboard and of all four
+    # cluster tables, so an Advisory or Not assessed dimension printed as an
+    # assessed one, and _compute_verdict returned a "Not ready" form when a
+    # gating dimension had never been looked at. Both report a gap in the
+    # ENGAGEMENT as a defect in the SOLUTION, which is the one reading the
+    # canvas says the instrument must never produce.
+    # Read the raw key. This used to be .get(..., "Assessed") -- the same
+    # default gen_report applied -- so "every scoreboard Mode cell is the mode
+    # that was recorded" compared a default against itself and passed on the
+    # very defect it names. A check that cannot fail is worse than no check,
+    # because it is counted in the total and read as cover.
+    _modeless = sorted(d for d, s in gen.SCORES.items()
+                       if "assessment_mode" not in s)
+    check("every score in the run record records how it was assessed",
+          not _modeless,
+          "dimensions %s carry no assessment_mode. Nothing downstream may "
+          "assume Assessed on their behalf: that is how a dimension nobody "
+          "examined reaches the client as one that was."
+          % ", ".join("d%d" % d for d in _modeless))
+    modes = {d: s["assessment_mode"] for d, s in gen.SCORES.items()
+             if "assessment_mode" in s}
+    want_level = {d: ("L%d" % s["level"] if s["level"] is not None
+                      else "NO SCORE")
+                  for d, s in gen.SCORES.items()}
+
+    def cells(line, n):
+        """The n cells of a markdown table row, or None if it is not one."""
+        parts = line.strip().split("|")
+        if len(parts) != n + 2 or parts[0].strip() or parts[-1].strip():
+            return None
+        return [p.strip() for p in parts[1:-1]]
+
+    # The scoreboard: # | Cluster | Dimension | Level | Target | Gate | Mode |
+    # Confidence | Findings. Pinned by shape rather than by content, so a
+    # findings row (1.1, F-n) and an action row cannot be mistaken for one.
+    md_mode, md_level = {}, {}
+    for line in md.split("\n"):
+        c = cells(line, 9)
+        if c and c[0].isdigit() and re.match(r"^L\d$", c[4]):
+            md_mode[int(c[0])] = c[6]
+            md_level[int(c[0])] = c[3]
+    check("the scoreboard carries a row for every dimension (%d)" % len(modes),
+          set(md_mode) == set(modes),
+          "scoreboard %r vs run record %r"
+          % (sorted(md_mode), sorted(modes)))
+    wrong = sorted(d for d in md_mode if md_mode[d] != modes.get(d))
+    check("every scoreboard Mode cell is the mode that was recorded",
+          not wrong,
+          "; ".join("d%d printed %r, run record says %r"
+                    % (d, md_mode[d], modes.get(d)) for d in wrong[:6]))
+    wrong = sorted(d for d in md_level if md_level[d] != want_level.get(d))
+    check("no dimension is printed at a level it does not have",
+          not wrong,
+          "; ".join("d%d printed %r, run record says %r"
+                    % (d, md_level[d], want_level.get(d)) for d in wrong[:6]))
+
+    # The same two columns again in the four cluster tables, keyed by display
+    # name. The scoreboard was fixed first and these were missed once already.
+    by_name = {gen.DISPLAY[d]: d for d in gen.SCORES}
+    bad_mode, bad_level, seen = [], [], set()
+    for line in md.split("\n"):
+        c = cells(line, 6)
+        if not c or c[0] not in by_name or not re.match(r"^L\d$", c[2]):
+            continue
+        d = by_name[c[0]]
+        seen.add(d)
+        if c[4] != modes[d]:
+            bad_mode.append("d%d printed %r, run record says %r"
+                            % (d, c[4], modes[d]))
+        if c[1] != want_level[d]:
+            bad_level.append("d%d printed %r, run record says %r"
+                             % (d, c[1], want_level[d]))
+    check("the cluster tables between them cover every dimension (%d)"
+          % len(modes), seen == set(modes),
+          "missing %r" % sorted(set(modes) - seen))
+    check("every cluster-table Mode cell is the mode that was recorded",
+          not bad_mode, "; ".join(bad_mode[:6]))
+    check("no cluster table prints a level the dimension does not have",
+          not bad_level, "; ".join(bad_level[:6]))
+
+    # A cluster average is a mean over what was assessed, so it is unreadable
+    # without the denominator. counts() derives both from the same list; this
+    # asserts the denominator is the one the run record supports, because the
+    # failure mode is an average silently taken over fewer dimensions than the
+    # sentence around it claims.
+    for cluster in gen.CLUSTERS:
+        key = cluster.upper()
+        dims = gen.CLUSTER_DIMS[cluster]
+        n_scored = sum(1 for d in dims if gen.SCORES[d]["level"] is not None)
+        check("the %s average states how many dimensions it is over" % cluster,
+              counts["COVERAGE_" + key] == "%d of %d" % (n_scored, len(dims)),
+              "engine says %r, run record has %d of %d scored"
+              % (counts["COVERAGE_" + key], n_scored, len(dims)))
+        check("the %s average is not a number when nothing was scored"
+              % cluster,
+              n_scored > 0 or counts["AVG_" + key] == "no score",
+              "no dimension in %s carries a level, yet an average of %r was "
+              "printed" % (cluster, counts["AVG_" + key]))
+
     # 6. The verdict is a single human judgement and is stated once.
     import deck_text
     n = page.count(deck_text.VERDICT)
     check("the verdict is stated exactly once in the deck", n == 1,
           "found %d times" % n)
+
+    # 6a. The verdict is prose the reviewer writes, so it is not gated against
+    #     the canvas's fixed forms. What is gated is that it is not written
+    #     over a hole: a gating dimension nobody assessed is not a gate that
+    #     failed, and no verdict at all can be reached until either the
+    #     evidence arrives or the artefact says out loud that it did not.
+    blind = sorted(d for d, s in gen.SCORES.items()
+                   if s["gate"] and s["level"] is None)
+    check("no gating dimension reaches a verdict unassessed",
+          not blind,
+          "gating dimension(s) %s carry no level. The run is "
+          "'Incomplete - not assessable' and the deck cannot state a verdict "
+          "over it - a gap in the engagement is not a defect in the solution"
+          % ", ".join("d%d" % d for d in blind))
+
+    # 6b. The count of unassessed dimensions, taken from the run record and
+    #     from the engine that prints it. gen_report used to have no such
+    #     count at all, because every dimension was assumed assessed.
+    check("the unassessed count agrees with the run record",
+          counts["N_NOT_ASSESSED"] == sum(
+              1 for s in gen.SCORES.values() if s["level"] is None),
+          "engine says %r, run record has %d"
+          % (counts["N_NOT_ASSESSED"],
+             sum(1 for s in gen.SCORES.values() if s["level"] is None)))
+
+    # 6c. The deck charts every dimension as a level, so a dimension with none
+    #     draws as a low score - the exact misreading the instrument forbids.
+    #     gen_deck refuses to build rather than draw it, and that refusal is
+    #     the kind of thing removed by whoever next hits it at 6pm, so the
+    #     guard itself is gated here.
+    import gen_deck as _gd
+    _src = open(_gd.__file__, encoding="utf-8").read()
+    check("gen_deck still refuses to chart a dimension it has no level for",
+          "UNASSESSED" in _src and "raise SystemExit" in _src,
+          "the guard that stops an unassessed dimension being drawn as a low "
+          "score has been removed from gen_deck.py")
+
+    # 6d. The template is a content pack too, and it is the one nobody builds.
+    #     A read added to the engine is satisfied by whichever pack is in front
+    #     of you and rots silently out of content-template, so the next
+    #     engagement copies the template and the build dies one AttributeError
+    #     at a time. Nine names had rotted out that way. Check the template by
+    #     parsing it rather than importing it: the pack in front of us is
+    #     already on sys.path under the same module names.
+    tmpl = os.path.join(os.path.dirname(config.ENGINE_DIR), "content-template")
+    gaps = []
+    for mod, names in sorted(contract.required().items()):
+        path = os.path.join(tmpl, mod + ".py")
+        if not os.path.isfile(path):
+            gaps.append("%s.py (the whole module)" % mod)
+            continue
+        with open(path, encoding="utf-8") as handle:
+            tree = ast.parse(handle.read(), path)
+        bound = set()
+        for node in tree.body:
+            if isinstance(node, ast.Assign):
+                bound |= {t.id for t in node.targets if isinstance(t, ast.Name)}
+            elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+                bound.add(node.target.id)
+            elif isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+                bound.add(node.name)
+        gaps += ["%s.%s" % (mod, n) for n in names if n not in bound]
+    # 6e. Every other check in this file is about a number. None of them can
+    #     see a label sliced off at a tile edge, which is the defect the reader
+    #     actually meets -- the deck arithmetically perfect and visibly wrong.
+    #     The visual audit is the only thing that looks, it ships inside the
+    #     deck, and it is inert unless asked for, which makes it exactly the
+    #     kind of thing that gets deleted as dead weight. So it is gated.
+    check("the deck still carries the visual audit",
+          "window.__audit" in page and "checkVisibility" in page,
+          "the layout audit is no longer in the built deck, so nothing in this "
+          "build looks at the deck -- 85 checks on the numbers and none on "
+          "whether the numbers are legible")
+    check("the visual audit still refuses to trust a rect on its own",
+          "checkVisibility" in page and "getClientRects" in page,
+          "the audit's two false-positive guards are gone. Without "
+          "checkVisibility it reports the 23 closed dimension panels as "
+          "spilling 167px of invisible text; without getClientRects it reports "
+          "every wrapped inline element as colliding with its own neighbours. "
+          "An audit that cries wolf is an audit nobody runs twice.")
+
+    check("content-template still provides every name the engine reads",
+          os.path.isdir(tmpl) and not gaps,
+          "a fresh copy of content-template cannot build -- missing %s. Put a "
+          "placeholder of the right shape in the template; do not rely on the "
+          "pack in front of you happening to have it."
+          % (", ".join(gaps) or "content-template itself"))
 
     # 7. The deck is explained. The first reviewer's note on this instrument
     #    was that it is not: you land on a grid of tiles or a table and are
@@ -527,6 +732,109 @@ def main():
           not _dupes,
           "; ".join("%dx %r" % (_ledes.count(d), d[:70]) for d in _dupes))
 
+    # ------------------------------------------------ gates and evidence ---
+    # Six checks on the half of the instrument that decides go-live. Each one
+    # exists because the failure it catches is silent: the artefact still
+    # builds, the numbers still add up, and the sentence the client reads is
+    # stronger than the evidence behind it.
+    import canvas
+    import outcomes
+
+    _gate_state = {d: gen.gate_state(d) for d in canvas.GATE_IDS}
+    _findings_on = {}
+    for _f in gen.FINDINGS.values():
+        _findings_on.setdefault(_f["dimension_id"], []).append(_f)
+
+    # VC-G1. GS-1. A gate nobody could assess must not be totalled with the
+    # gates that were assessed and found wanting. The headline count is the
+    # number most often quoted back at us in a steering meeting, so if it
+    # folds four states into one the meeting is being misled by arithmetic.
+    _hdr = gen.counts()
+    _states = outcomes.summary(gen.SCORES, gen.at_bar)
+    check("the gate count totals every gate exactly once",
+          sum(_states.values()) == len(canvas.GATE_IDS)
+          and _states["PASS"] == _hdr["N_GATES_AT_BAR"],
+          "%d gates, states total %d, PASS=%d but the headline says %d at the bar"
+          % (len(canvas.GATE_IDS), sum(_states.values()),
+             _states["PASS"], _hdr["N_GATES_AT_BAR"]))
+
+    # VC-G2. EG-5. "Fail -- confirmed" is the language of a claim about the
+    # solution. Nothing may enter that state without someone having looked.
+    _unearned = [d for d, s in _gate_state.items()
+                 if s == "FAIL_CONFIRMED"
+                 and outcomes.best_grade(gen.SCORES[d]) not in outcomes.CONFIRMING_GRADES]
+    check("no gate is called a confirmed failure without confirming evidence",
+          not _unearned,
+          "dimension(s) %s are in FAIL_CONFIRMED on evidence below E3, which "
+          "asserts a deficiency nobody observed"
+          % ", ".join(str(d) for d in _unearned))
+
+    # VC-G3. EG-1..EG-3. The level a score claims against the grade of evidence
+    # under it. The server refuses this at write time; this catches a run record
+    # hand-edited afterwards, which is the only way it can still happen.
+    _overclaim = [(d, outcomes.grade_violation(gen.SCORES[d]))
+                  for d in sorted(gen.SCORES)]
+    _overclaim = [(d, why) for d, why in _overclaim if why]
+    check("no level is recorded above the grade of evidence behind it",
+          not _overclaim,
+          "; ".join("dimension %d: %s" % (d, why.split(".")[0])
+                    for d, why in _overclaim[:4]))
+
+    # VC-G4. An ungraded gate is not a passing gate, it is an unasked question.
+    # This reports rather than assumes, because the engine silently assuming the
+    # best case is precisely the failure mode the grades were added to stop.
+    _ungraded = [d for d in sorted(canvas.GATE_IDS)
+                 if _gate_state[d] not in ("CNA", "NA")
+                 and outcomes.best_grade(gen.SCORES[d]) is None]
+    check("every scored gate records the grade of its evidence",
+          not _ungraded,
+          "dimension(s) %s carry a level with no evidence_grade, so nothing "
+          "downstream can tell a tested control from a described one"
+          % ", ".join(str(d) for d in _ungraded))
+
+    # VC-G5. The wording rule, applied where the overclaim actually happens.
+    _wording = []
+    for d in sorted(canvas.GATE_IDS):
+        for where, term in outcomes.wording_review(
+                gen.SCORES[d], _gate_state[d], _findings_on.get(d, [])):
+            _wording.append("dimension %d %s: %r" % (d, where, term))
+    check("nothing not demonstrated is written in the language of failure",
+          not _wording,
+          "%s. Open with one of: %s"
+          % ("; ".join(_wording[:4]),
+             ", ".join(outcomes.PREFERRED_OPENERS[:2])))
+
+    # VC-G6. GS-1 again, read off the artefacts rather than the run record.
+    # The deck is allowed to say "Not demonstrated"; it is not allowed to print
+    # the word FAILED on a tile whose state is not a failure. This is the check
+    # that would have caught the original defect, where every gate below the bar
+    # rendered "NOT AT L4" in the same red as a confirmed deficiency.
+    _softfail = sum(1 for s in _gate_state.values() if not outcomes.is_failure(s)
+                    and outcomes.blocks_ready(s))
+    _hardfail = sum(1 for s in _gate_state.values() if outcomes.is_failure(s))
+    check("the artefacts distinguish a failed gate from an unproven one",
+          _softfail == 0 or outcomes.label("FAIL_NOT_DEMONSTRATED").lower() in page.lower(),
+          "%d gate(s) are blocking without being failures and the deck never "
+          "uses the words %r, so a reader has no way to tell them from the %d "
+          "that were confirmed deficient"
+          % (_softfail, outcomes.label("FAIL_NOT_DEMONSTRATED"), _hardfail))
+
+    # VC-G7. A waiver has to be able to go stale. "Does not apply" and "could
+    # not assess" are the two claims in the instrument that remove a dimension
+    # from the verdict, which makes them the two worth re-reading -- and until
+    # they were bound to the engagement facts they rest on, a basis was free
+    # text tied to nothing and survived the change that falsified it. Bound
+    # over what the system does (NA) or what access we had (CNA), so a profile
+    # edit re-activates exactly the waivers it invalidates and no others.
+    _profile = gen.RUN.get("engagement_profile")
+    _stale_waivers = [w for w in
+                      (outcomes.waiver_staleness(s, _profile)
+                       for s in gen.SCORES.values()) if w]
+    check("every waived dimension is bound to the engagement it was waived for",
+          not _stale_waivers,
+          "%d waiver(s) no longer hold. %s"
+          % (len(_stale_waivers), " ".join(_stale_waivers[:3])))
+
     # -------------------------------------------------------- discipline ---
     # A backlog is unplannable until you know which skill set each item needs,
     # so full coverage is gated the same way ACTION is. The second check is
@@ -584,6 +892,182 @@ def main():
           not _stray,
           "%d inline event handlers in the deck body, outside the one script "
           "block we emit - these came from interpolated content" % len(_stray))
+
+    # 12. The repo's own README, held to the repo's own rule.
+    #
+    #     "A number exists in exactly one place" is the first of the two rules
+    #     this instrument exists to protect, and the README was breaking it:
+    #     it said 67 consistency checks while this file ran 87, and "four
+    #     fixed forms" while the canvas defined five. Both had been wrong
+    #     across more than one release. Nothing failed, because every gate we
+    #     had pointed at the generated artefacts and none pointed at the
+    #     document a reader meets first.
+    #
+    #     These run last because the check count is only known once the rest
+    #     of the run is in RESULTS. Keep them last, and keep them counting
+    #     themselves.
+    #
+    #     Skipped entirely outside a checkout: the plugin installs without the
+    #     repo root, so the file genuinely is not there. That is inapplicable,
+    #     not loosened -- the checks are unconditional whenever it exists.
+    _repo = os.path.dirname(os.path.dirname(os.path.dirname(config.ENGINE_DIR)))
+    _readme = os.path.join(_repo, "README.md")
+    if os.path.isfile(_readme):
+        with open(_readme, encoding="utf-8") as _h:
+            _rm = _h.read()
+
+        _engine_mods = sorted(f for f in os.listdir(config.ENGINE_DIR)
+                              if f.endswith(".py") and not f.startswith("__"))
+        _unnamed = [f for f in _engine_mods if f not in _rm]
+        check("the README's repository layout names every engine module",
+              not _unnamed,
+              "engine/%s exists and the README's layout block does not mention "
+              "it, so a reader is told the engine is smaller than it is. "
+              "contract.py and deck_audit.py were both missing this way."
+              % ", engine/".join(_unnamed))
+
+        _canvas = os.path.join(os.path.dirname(config.ENGINE_DIR),
+                               "server", "canvas.json")
+        with open(_canvas, encoding="utf-8") as _h:
+            _n_verdicts = len(json.load(_h)["verdicts"])
+        _words = {3: "three", 4: "four", 5: "five", 6: "six", 7: "seven"}
+        _want = _words.get(_n_verdicts, str(_n_verdicts))
+        _wrong = sorted({w for w in re.findall(
+            r"\b(three|four|five|six|seven|\d+)\s+(?:fixed\s+)?(?:verdict\s+)?"
+            r"forms\b", _rm, re.I)} - {_want})
+        check("the README states as many verdict forms as the canvas defines",
+              not _wrong,
+              "the canvas defines %d verdicts and the README says %s. The "
+              "fifth form, 'Incomplete - not assessable', is the one that "
+              "stops an unanswered question being reported as a failed "
+              "control, so a README that omits it misdescribes the "
+              "instrument's honesty guarantee."
+              % (_n_verdicts, " and ".join(_wrong)))
+
+        # The README's strongest safety claim is that the repo refuses a
+        # client's material "rather than relying on anyone remembering". It was
+        # not true. `content-*/` does not match `content/` -- the glob needs
+        # the literal hyphen -- and `content/` is both the engine's default and
+        # the path the artefacts skill and its command tell an operator to
+        # type. Every documented route led to the one directory git would have
+        # offered to commit.
+        #
+        # So take the content directories our own documentation names and hold
+        # .gitignore to them. Placeholder forms like content-<engagement> are
+        # resolved to a concrete example first, because the pattern that has to
+        # match is the one the operator ends up with.
+        _ignore = os.path.join(_repo, ".gitignore")
+        _docs = [_readme, _ignore]
+        for _base, _, _files in os.walk(os.path.dirname(config.ENGINE_DIR)):
+            _docs += [os.path.join(_base, f) for f in _files
+                      if f.endswith(".md")]
+        _named = set()
+        for _d in _docs:
+            if not os.path.isfile(_d):
+                continue
+            with open(_d, encoding="utf-8") as _h:
+                # Only tokens that actually look like a pack directory. These
+                # files discuss the flag in prose as well as showing it in
+                # commands ("--content is omitted", "every --content path"),
+                # and a bare \S+ capture harvests "is" and "path" and reports
+                # them as exposed directories. Packs are named content*; that
+                # is the convention the ignore rule is built on.
+                for _m in re.findall(r"--content\s+(content[^\s\\]*)",
+                                     _h.read()):
+                    _named.add(re.sub(r"<[^>]+>", "acme", _m.rstrip("/")))
+        _pats = []
+        with open(_ignore, encoding="utf-8") as _h:
+            _pats = [ln.strip().rstrip("/") for ln in _h
+                     if ln.strip() and not ln.startswith(("#", "!"))]
+        _exposed = sorted(d for d in _named
+                          if not any(fnmatch.fnmatch(d, p) for p in _pats))
+        check("every content pack path the docs name is refused by .gitignore",
+              not _exposed,
+              "the documentation tells an operator to put a content pack in "
+              "%s, and .gitignore does not cover it. A content pack holds the "
+              "client's narrative and candid analysis. The README claims the "
+              "repo refuses this rather than relying on anyone remembering, "
+              "so either the ignore rule or the claim is wrong -- and it must "
+              "not be the claim." % ", ".join(_exposed))
+
+        # Same class as the check count: a figure about the code, kept by hand
+        # in prose. The README argues for two skills rather than one on the
+        # grounds that merged they would be N lines, and N was 924 against an
+        # actual 1013. The argument is right and the number was evidence for
+        # it, which is exactly the kind of number that must not be stale.
+        _skills = os.path.join(os.path.dirname(config.ENGINE_DIR), "skills")
+        _lines = 0
+        for _base, _, _files in os.walk(_skills):
+            for _f in _files:
+                if _f == "SKILL.md":
+                    with open(os.path.join(_base, _f), encoding="utf-8") as _h:
+                        _lines += sum(1 for _ in _h)
+        _claim = re.search(r"Merged,?\s+that\s+is\s+([\d,]+)\s+lines", _rm)
+        check("the README's merged-skill line count matches the skills",
+              bool(_claim) and int(_claim.group(1).replace(",", "")) == _lines,
+              "the README says merged the two skills are %s lines and they are "
+              "%d. It is the evidence for splitting them, so it has to be the "
+              "real number."
+              % (_claim.group(1) if _claim else "no number", _lines))
+
+        # The generated extract of the canvas, held to the canvas. docs/vnext
+        # asserts in its own README that this happens on every build, and it
+        # did not: gen_canvas_docs.py grew a --check mode that nothing called.
+        # A 367-line hand-checkable copy of 115 level definitions is exactly
+        # the second source of truth the repo's first rule exists to stop, and
+        # a gap map written against a stale extract is worse than no gap map
+        # because it reads as though somebody checked.
+        import gen_canvas_docs
+        _stale = ""
+        if os.path.isfile(gen_canvas_docs.DOC_PATH):
+            with open(gen_canvas_docs.DOC_PATH, encoding="utf-8") as _h:
+                _stale = "" if _h.read() == gen_canvas_docs.render() else "differs"
+        else:
+            _stale = "missing"
+        check("the generated canvas extract matches the canvas",
+              not _stale,
+              "docs/vnext/current-canvas.md %s. Run: python "
+              "engine/gen_canvas_docs.py" % _stale)
+
+        # Every relative link in our own markdown resolves. Found by hand:
+        # docs/vnext/README.md linked criteria-classification.md, which was
+        # never written. A repo whose selling point is that it cannot
+        # contradict itself cannot ship a table of contents pointing at a file
+        # that does not exist, and this is the cheapest class of defect there
+        # is to gate.
+        _md = []
+        for _base, _dirs, _files in os.walk(_repo):
+            _dirs[:] = [d for d in _dirs
+                        if d not in (".git", "__pycache__", "node_modules")]
+            _md += [os.path.join(_base, f) for f in _files if f.endswith(".md")]
+        _broken = []
+        for _path in _md:
+            with open(_path, encoding="utf-8") as _h:
+                _body = _h.read()
+            for _target in re.findall(r"\]\(([^)#:\s]+)[^)]*\)", _body):
+                if _target.startswith(("#", "/", "http")):
+                    continue
+                if not os.path.exists(
+                        os.path.join(os.path.dirname(_path), _target)):
+                    _broken.append("%s -> %s"
+                                   % (os.path.relpath(_path, _repo), _target))
+        check("every relative link in our own markdown resolves",
+              not _broken,
+              "%d broken link(s): %s" % (len(_broken), "; ".join(_broken[:5])))
+
+        # +1 for this check itself, which is the last one appended.
+        _total = len(RESULTS) + 1
+        _claimed = sorted({int(m) for m in re.findall(
+            r"consistency_checks-(\d+)|(?:^|\s)(\d+)\s+(?:consistency\s+)?"
+            r"checks\b|—\s*(\d+)\s+checks\b", _rm)
+            for m in ([m] if isinstance(m, str) else m) if m})
+        check("the README states the number of checks this file actually runs",
+              _claimed == [_total],
+              "this run performed %d checks and the README advertises %s. The "
+              "count is quoted in the badge, the diagram alt text, the "
+              "flowchart and the layout block -- all four are one number that "
+              "lives in this file, so update every one of them."
+              % (_total, ", ".join(str(c) for c in _claimed) or "no number"))
 
     failed = [name for name, ok, _ in RESULTS if not ok]
     print("%d checks, %d passed, %d failed"

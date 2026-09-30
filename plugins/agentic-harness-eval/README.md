@@ -19,12 +19,50 @@ reusable across teams and apps, not tied to any one audit.
 - `engine/` — the generator behind that skill. `build_all.py` is the entry
   point; `verify.py` is the consistency gate that fails the build rather than
   shipping a stale number. Nothing here is engagement-specific.
+- `engine/deck_audit.py` — the visual review step. Every one of `verify.py`'s
+  checks is about a number, and none of them can see a label sliced off at the
+  edge of a tile, so the audit ships *inside* the deck and runs in a browser at
+  a width. Open the built deck with `?audit=stress` and it swaps in the longest
+  labels the canvas can produce before measuring — which is the only run that
+  catches the class of defect that made all eight go-live gate tiles cut the
+  dimension name in half under real content while the build reported `0 failed`.
+- `engine/contract.py` — what the engine requires of a content pack, read out of
+  the engine's own AST rather than written down, so adding a read adds a
+  requirement. It reports every missing name at once instead of one
+  `AttributeError` per build, and `verify.py` holds `content-template` to the
+  same contract — the pack nobody builds is the one that silently rots.
+- `engine/canvas.py` — the canvas as the engine sees it, and the only place that
+  answers "what level does this dimension have to reach". The bar used to be
+  defined three times over: a literal `4` in the report's gate count, a
+  `target_level` read in the deck, and a `.get("target_level") or 4` in the
+  radar. They agreed only because every gate happens to target L4 today, so the
+  first engagement profile that moved a bar would have split the headline count
+  from the tiles beneath it. `target_level()` and `at_bar()` now answer for
+  everyone, the MCP server included.
+- `engine/outcomes.py` — the five gate outcome states and the evidence-grade
+  rules, derived rather than stored, so a state cannot drift from the level that
+  produced it. It is what keeps "could not assess" from rendering as "failed",
+  and what stops a level being awarded above the grade of the evidence behind
+  it.
+- `engine/reference/` + `engine/refdata.py` — the dated reference data the
+  instrument reasons against: gate states, autonomy classes, evidence grades,
+  wording rules, sweep vocabulary. Every file carries `as_of`, `source_refs` and
+  a `verification` status and the loader refuses one that does not, because
+  reference data with no date on it is an assertion wearing a schema.
+- `engine/gen_canvas_docs.py` — regenerates the canvas tables in the docs from
+  `server/canvas.json`, so the prose describing the instrument cannot disagree
+  with the instrument.
 - `content-template/` — the per-engagement content pack. Copy it, rename it,
   fill it in; the engine imports it by module name off `sys.path`.
 - `server/server.py` + `server/canvas.json` — an MCP server (stdio, Python,
   built on the official `mcp` SDK) with tools to record and retrieve scores
   in a fixed JSON shape, so two different runs (or two different people)
   produce directly comparable output.
+- `server/test_server.py` — the scoring logic is plain functions over a JSON
+  file, so it is tested without an MCP client:
+  `uv run --with "mcp>=1.2.0,<2" python server/test_server.py`. The tests
+  assert the properties the canvas states in words, which is the half that
+  used to go unenforced.
 - `.mcp.json` — wires the server up via `uv run --with mcp ...`, so the only
   prerequisite on the machine running Claude Code is `uv` (no manual
   `pip install` step).
@@ -66,7 +104,7 @@ discoverable, explicit way in and follows the workflow in a fixed order.
 |---|---|
 | `list_canvas` | Returns the full canvas: 23 dimensions (with per-level L1-L5 text, evidence-to-request, standards crosswalk), 4 clusters, ladder, gate flags, verdict/severity/complexity/status definitions, governance metrics, method, glossary. |
 | `start_run(run_id, app_name)` | Opens an evaluation run for one app/version. |
-| `record_score(run_id, dimension_id, level, confidence, evidence, note, recommendation)` | Records/updates one dimension's score. `confidence` is `Confirmed` / `Plausible` / `Not assessed`. |
+| `record_score(run_id, dimension_id, level, confidence, evidence, note, recommendation, assessment_mode)` | Records/updates one dimension's score. `confidence` is `Confirmed` / `Plausible` / `Not assessed`. `assessment_mode` is `Assessed` / `Advisory` / `Not assessed`; the last two take no `level` and the tool refuses one, because a level against a dimension nobody examined enters the cluster average and the verdict as though it had been observed. |
 | `record_finding(run_id, dimension_id, title, severity, complexity, description, note, recommendation, status, owner, review_date, evidence_of_closure, finding_id)` | Records/updates one finding (the Description/Note/Recommendation register underneath a dimension). `severity`: Critical/High/Medium/Low. `status`: Open/Closed/Won't Fix/Accepted Risk — Closed requires evidence, Accepted Risk requires an owner + review date. |
 | `list_findings(run_id, dimension_id?, status?)` | Lists findings for a run, optionally filtered. |
 | `get_evaluation(run_id)` | Full structured result: every score, cluster averages, gate scorecard, findings summary, advisory suggested verdict. |

@@ -1,7 +1,8 @@
 {
   "name": "PhoenixDX Agentic Solution Health Check",
-  "provenance": "PhoenixDX proprietary methodology. Ladder + 4-cluster causal-chain structure derives from the Harness Model (Laskowski and Michalak). Control detail and the rule-versus-constraint test derive from the Orchestration Design Canvas (Bornet et al.), coded S11-S3A below. Adversarial dimensions derive from OWASP Top 10 for Agentic Applications 2026 (ASI01-ASI10), built from disclosed 2025 incidents rather than projections. Report and triage mechanics derive from the PhoenixDX Factory Review method. The Harness Model scores a team's engineering practice; this instrument scores a delivered solution -- same ladder, different object, never average the two.",
+  "provenance": "PhoenixDX proprietary methodology. Ladder + 4-cluster causal-chain structure derives from the Harness Model (Laskowski and Michalak). Control detail and the rule-versus-constraint test derive from the Orchestration Design Canvas (Bornet et al.), coded S11-S68 below and crosswalked in full. Adversarial dimensions derive from OWASP Top 10 for Agentic Applications 2026 (ASI01-ASI10), built from disclosed 2025 incidents rather than projections. Report and triage mechanics derive from the PhoenixDX Factory Review method. The Harness Model scores a team's engineering practice; this instrument scores a delivered solution -- same ladder, different object, never average the two.",
   "not_covered_from_harness": "Planning & Decision-Making, the tenth Harness Model dimension, is deliberately dropped here: it is a property of the delivery team, not of the delivered solution.",
+  "canvas_crosswalk_coverage": "Every one of the 33 Orchestration Design Canvas components (S11-S14, S21-S25, S31-S39 and S3A, S41-S42, S51-S54, S61-S68) is crosswalked to at least one dimension, so a component cannot be silently unrepresented. The reverse does not hold and is not a defect: dimensions 3, 13, 14, 15, 17 and 18 carry no S-code because the 6S canvas is an operating-model instrument and does not reach memory schemas, inter-agent authentication, sandboxing, model pinning, scale or release engineering. Five of those six are named in solution_only_dimensions; the sixth, Release/Versioning & Environments, is a genuine gap in the source instrument rather than an omission here. A dimension with no S-code is scored from the delivered solution alone.",
   "solution_only_dimensions": ["Memory & State", "Model Selection & Switching", "Performance & Scale", "Cost & Unit Economics", "Data Governance/Privacy & Compliance", "Inter-Agent Communication & Delegation", "Execution Sandboxing & Blast Radius"],
   "ladder": [
     {"level": 1, "label": "Absent or implicit", "enforcement": "Nothing", "definition": "No control. The intent may exist in someone's head. Behaviour depends on who is on shift."},
@@ -44,7 +45,7 @@
         "5": "Agents maintain and evolve the context structure, human designs it."
       },
       "evidence_to_request": "Assembled prompt dumps, token budgets, retrieval evaluation results, input contract",
-      "harness_model": "Context Engineering", "canvas_refs": ["S39"], "owasp": ["ASI01"]
+      "harness_model": "Context Engineering", "canvas_refs": ["S23", "S39"], "owasp": ["ASI01"]
     },
     {
       "id": 3, "cluster": "foundation", "name": "Memory & State", "gate": false, "target_level": 3,
@@ -110,7 +111,7 @@
         "5": "Harness patterns reused as org templates, human defines the taste the harness enforces."
       },
       "evidence_to_request": "Rules inventory mapped to prompt text, code and config, with an owner per rule",
-      "harness_model": "Architectural Governance", "canvas_refs": ["S32"], "owasp": []
+      "harness_model": "Architectural Governance", "canvas_refs": ["S12", "S32"], "owasp": []
     },
     {
       "id": 8, "cluster": "governance", "name": "Boundary Enforcement & Escalation", "gate": true, "target_level": 4,
@@ -163,7 +164,7 @@
         "5": "Agents propose harness improvements, human directs evolution."
       },
       "evidence_to_request": "Decision rights map, review queue design, displayed-versus-executed logs, override and approval audit",
-      "harness_model": "Human-Agent Interaction", "canvas_refs": ["S41"], "owasp": ["ASI09"],
+      "harness_model": "Human-Agent Interaction", "canvas_refs": ["S13", "S14", "S22", "S41"], "owasp": ["ASI09"],
       "below_at_bar": {
         "below_bar": [
           "The confirmation dialog shows the agent's own summary of what it wants to do, not the raw action",
@@ -377,6 +378,7 @@
     "Advisory": "Nothing is built yet, or the dimension turns on a design decision the client has not made. Produces options and recommendations only -- no findings table. For a first agentic review, expect Cost and Unit Economics, Model Selection and Switching, and often Drift and Retirement to be advisory.",
     "Not assessed": "Evidence never arrived (access denied or not shared in time). A finding against the engagement, not the solution -- never scored low on absent evidence."
   },
+  "assessment_mode_rule": "Assessment mode is recorded per dimension alongside the level, not assumed at render time. Advisory and Not assessed dimensions carry no level, because a level recorded against them enters cluster averages and the verdict as though it had been observed. Only Assessed dimensions are averaged; the others are reported by name, with the party who can close the gap.",
   "severity_bands": {
     "Critical": {"definition": "An action the solution can take today that is irreversible, or a condition meaning an incident could not be reconstructed afterwards. Client-facing or regulated exposure.", "timeline": "Immediately, and before go-live without exception"},
     "High": {"definition": "A control that exists only as instruction to the model rather than as enforcement, on a path with real-world side effects. Or a failure mode with no defined detection.", "timeline": "As quickly as possible"},
@@ -406,12 +408,13 @@
   },
   "governance_metrics_note": "These are the instrumentation that makes re-assessment possible. A solution that cannot emit them from day one sits at L2 on Drift, Metrics and Retirement regardless of what the dashboard shows. An informal sixth check -- quarterly, 'are humans doing more judgement-intensive work than 90 days ago' -- is a conversation prompt, never a scored metric: a self-report from the people being measured is weak evidence.",
   "verdicts": {
+    "Incomplete - not assessable": "Evidence for one or more gating dimensions never arrived, so the assessment cannot reach any of the other four forms. This is a finding against the engagement, not against the solution, and it is never reported as a failure of the solution: not assessed is not the same as assessed and found wanting. Name the missing evidence, the party who can supply it, and the dimensions blocked on it.",
     "Ready": "All eight gating dimensions at L4, no dimension below L3, and no Critical or High findings open.",
     "Ready with conditions": "All eight gates at L4 and no dimension below L3, with named High findings open, each carrying an owner and a date.",
     "Not ready - remediable": "One or more gates below L4, or any dimension below L3, where the closing work is scoped and can be estimated within the next engagement.",
     "Not ready - rebuild": "Retirement criteria met. The same material failure persists after repeated constraint updates, or the architecture cannot reach L4 on a gate without rework."
   },
-  "verdict_rule": "The verdict is not a score and the twenty-three dimensions are never averaged into one number, because averaging destroys the only useful signal the assessment produces: which dimension is the bottleneck. Mixed maturity across dimensions is the norm, not a failure. State the verdict once, in the executive summary, in one of the four fixed forms, and never restate it in softer terms elsewhere in the report.",
+  "verdict_rule": "The verdict is not a score and the twenty-three dimensions are never averaged into one number, because averaging destroys the only useful signal the assessment produces: which dimension is the bottleneck. Mixed maturity across dimensions is the norm, not a failure. A gate that was never assessed yields Incomplete - not assessable, never Not ready: scoring a dimension low because nobody could look at it manufactures a finding against the solution out of a gap in the engagement. State the verdict once, in the executive summary, in one of the five fixed forms, and never restate it in softer terms elsewhere in the report.",
   "method": {
     "steps": [
       "1. Discovery -- pin the version under review, agree scope and access, confirm which dimensions are assessed versus advisory",

@@ -7,6 +7,7 @@ Run from the repo root:  python assets/make_assets.py
 import io
 import json
 import os
+import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CANVAS = os.path.join(HERE, os.pardir, "plugins", "agentic-harness-eval",
@@ -46,9 +47,17 @@ def esc(s):
     return (s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
 
 
-def wrap(s, width_px, size):
-    """Greedy wrap using an average glyph width. Good enough for headings."""
-    per = size * 0.54
+def wrap(s, width_px, size, ratio=0.54):
+    """Greedy wrap using an average glyph width. Good enough for headings.
+
+    `ratio` is glyph width as a fraction of the em, and 0.54 is mixed-case
+    regular weight. UPPERCASE AT WEIGHT 800 IS NOT THAT -- it is nearer 0.68,
+    because caps have no narrow x-height forms and the heavier cut adds
+    sidebearing. Left at the default, a 19-character uppercase label measures
+    as fitting a 194px column and paints about 226px, which is how a label
+    walks out of its own card while the generator reports success.
+    """
+    per = size * ratio
     limit = max(1, int(width_px / per))
     words, lines, cur = s.split(), [], ""
     for w in words:
@@ -407,37 +416,79 @@ def gates(dims):
 
 
 # ------------------------------------------------------------ 6. verdict
+#   The keys used to be written out here as a literal list of four. When the
+#   canvas gained a fifth verdict the list did not, so this asset -- which the
+#   README leads with -- went on drawing four and nobody's build failed. The
+#   column count, the column width and the word in the kicker are all read off
+#   the canvas now, for the same reason engine/contract.py reads the engine.
+COUNT_WORD = {3: "THREE", 4: "FOUR", 5: "FIVE", 6: "SIX", 7: "SEVEN"}
+CAPS_800 = 0.68          # see wrap(): uppercase at weight 800 is not 0.54
+
+#   Severity colour by name, so a new verdict gets a deliberate colour rather
+#   than whatever the next slot in a positional list happened to be. Anything
+#   unnamed falls back to LOW, which reads as "no judgement", and that is the
+#   right default: a verdict we have not thought about the colour of should not
+#   arrive looking like a pass or a failure.
+VERDICT_COLOUR = {
+    "Incomplete - not assessable": LOW,
+    "Ready": GREEN,
+    "Ready with conditions": MED,
+    "Not ready - remediable": HIGH,
+    "Not ready - rebuild": CRIT,
+}
+
+
+def sentences_that_fit(s, width_px, size, max_lines):
+    """As much of `s` as fits, cut at a sentence end rather than mid-word.
+
+    The canvas descriptions are written to be authoritative, not to be short,
+    and the longest is four times the shortest. Truncating to a fixed line
+    count severs a sentence in the middle; writing a second, shorter copy here
+    would put the same statement in two places. So take whole sentences while
+    they fit and stop.
+    """
+    out = []
+    for part in re.split(r"(?<=\.)\s+", s.strip()):
+        trial = out + [part]
+        if len(wrap(" ".join(trial), width_px, size)) > max_lines and out:
+            break
+        out = trial
+    return wrap(" ".join(out), width_px, size)[:max_lines]
+
+
 def verdict(verdicts):
-    W, H = 1280, 470
+    keys = list(verdicts)
+    n = len(keys)
+    W, H = 1280, 496
+    gap, x0 = 8, 48
+    cw = int((W - 2 * x0 - (n - 1) * gap) / n)
     b = []
-    b.append(kicker(48, 52, "THE VERDICT  ·  FOUR FIXED FORMS"))
+    b.append(kicker(48, 52, "THE VERDICT  ·  %s FIXED FORMS"
+                    % COUNT_WORD.get(n, str(n))))
     b.append(txt(48, 88, "Stated once, in the executive summary — and never "
                  "restated in softer terms.", 23, INK, "700"))
 
-    keys = ["Ready", "Ready with conditions",
-            "Not ready - remediable", "Not ready - rebuild"]
-    cols = [GREEN, MED, HIGH, CRIT]
-    x0, cw, gap = 48, 290, 8
     for i, k in enumerate(keys):
-        col = cols[i]
+        col = VERDICT_COLOUR.get(k, LOW)
         x = x0 + i * (cw + gap)
-        b.append(card(x, 130, cw, 210, "#2A3468"))
+        b.append(card(x, 130, cw, 236, "#2A3468"))
         b.append(rect(x, 130, cw, 5, col, rx=2))
         label = k.replace(" - ", " — ").upper()
-        for j, ln in enumerate(wrap(label, cw - 36, 18)):
+        for j, ln in enumerate(wrap(label, cw - 36, 18, CAPS_800)):
             b.append(txt(x + 18, 172 + j * 23, ln, 18, col, "800"))
         b.append(rect(x + 18, 216, cw - 36, 1, "#26326B"))
-        for j, ln in enumerate(wrap(verdicts[k], cw - 36, 12.5)[:6]):
+        for j, ln in enumerate(sentences_that_fit(verdicts[k], cw - 36,
+                                                  12.5, 7)):
             b.append(txt(x + 18, 242 + j * 18, esc(ln), 12.5, MUTE))
 
-    b.append(rect(48, 366, 1184, 1, "#26326B"))
-    b.append(txt(48, 400,
+    b.append(rect(48, 392, 1184, 1, "#26326B"))
+    b.append(txt(48, 426,
                  "The verdict is not a score, and the 23 dimensions are "
                  "never averaged into one number.", 15, INK, "700"))
-    b.append(txt(48, 424,
+    b.append(txt(48, 450,
                  "Averaging destroys the only useful signal the assessment "
                  "produces: which dimension is the bottleneck.", 13.5, MUTE))
-    b.append(txt(48, 448,
+    b.append(txt(48, 474,
                  "Mixed maturity across dimensions is the norm, not a "
                  "failure.", 13.5, DIM))
     return frame(W, H, "\n".join(b))

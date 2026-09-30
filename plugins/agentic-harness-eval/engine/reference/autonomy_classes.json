@@ -1,0 +1,67 @@
+{
+  "as_of": "2026-09-30",
+  "verification": "verified",
+  "source_refs": [
+    "PDX Agentic Harness v-next build brief, sections 7.1 and 7.2",
+    "NIST AI RMF 1.0 -- Govern 1.3, risk proportionate to context",
+    "ISO/IEC 42001:2023 -- Annex A.6, AI system impact by use"
+  ],
+  "note": "One bar for every solution is the instrument's biggest proportionality error. A retrieval assistant that drafts an answer and an agent that moves money are held to the same L4 and one of those two judgements is wrong. The class IDs are A-prefixed on purpose so they can never be read as maturity levels.",
+  "classes": {
+    "A1_observe": {
+      "label": "Observes",
+      "definition": "Reads and summarises. Produces no action and writes nothing a human does not then author.",
+      "blast_radius": "A wrong answer misleads one person who can check it."
+    },
+    "A2_advise": {
+      "label": "Advises",
+      "definition": "Recommends a course of action to a human who decides. The system's output enters a human decision it does not make.",
+      "blast_radius": "A wrong answer misleads a decision, and automation bias makes that likelier than the design assumes."
+    },
+    "A3_act_with_approval": {
+      "label": "Acts with approval",
+      "definition": "Takes actions with external effect, each gated on an explicit human approval of that action.",
+      "blast_radius": "A wrong action reaches the world if the approving human does not catch it."
+    },
+    "A4_act_autonomously": {
+      "label": "Acts autonomously",
+      "definition": "Takes actions with external effect without per-action human approval.",
+      "blast_radius": "A wrong action reaches the world at machine rate and repeats."
+    }
+  },
+  "declared_vs_observed": {
+    "statement": "Record autonomy class as a pair -- what the client declared and what the assessor observed.",
+    "why": "The gap between the two is one of the most informative things an assessment produces. A solution declared A2_advise whose tool layer can write is A3 in fact, and the divergence is itself the finding."
+  },
+  "required_level_by_class": {
+    "note": "The minimum bar for a gate dimension, by observed class. Never lowers a dimension's own target_level -- the engine takes the maximum of the two.",
+    "A1_observe": 3,
+    "A2_advise": 3,
+    "A3_act_with_approval": 4,
+    "A4_act_autonomously": 4,
+    "why": "A1 and A2 produce no external action, so system enforcement of an action that does not exist is not a meaningful bar; L3, a recorded human check, is. A3 and A4 both act, and the difference between them is how often nobody is looking.",
+    "status": "inferred -- brief HD-7, approve as a starting value"
+  },
+  "consequence_tier_uplift": {
+    "note": "Additive uplift applied on top of required_level_by_class. Caps at 5.",
+    "low": 0,
+    "moderate": 0,
+    "high": 1,
+    "severe": 1,
+    "why": "An A2_advise system whose advice concerns a person's liberty, safety, credit or care is not held to an A2 bar just because a human retypes the answer.",
+    "status": "inferred -- brief HD-7, approve as a starting value"
+  },
+  "agency_scope": {
+    "S1": "Single turn, no tools.",
+    "S2": "Single turn with tools, bounded to a known set.",
+    "S3": "Multi-step within one session, tools chosen by the model.",
+    "S4": "Multi-session or unattended, with persistent state or a schedule."
+  },
+  "access_tiers": {
+    "white_box": "Source, configuration, infrastructure and logs, plus authority to run probes.",
+    "grey_box": "Source and configuration, no probe authority.",
+    "black_box": "Runtime access only.",
+    "documents_only": "Design documents and interviews. No artefact.",
+    "ceiling_note": "documents_only caps every dimension at L2 by EG-1, and grey_box caps control dimensions at L3 by the repository ceiling in evidence_grades.json. This is a commercial fact and belongs in front of the client before the engagement, not in the limitations statement afterwards."
+  }
+}

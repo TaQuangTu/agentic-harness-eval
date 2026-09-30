@@ -113,6 +113,79 @@ reviewer caught first.
 
 ---
 
+## The visual review — the build is not finished when the gate is green
+
+Every check in `verify.py` is about a number. Not one of them can see that a
+label was sliced off at the edge of a tile. The failure mode this produces is
+specific and has happened: a build that is **arithmetically perfect and visibly
+wrong**, shipped because the terminal said `0 failed`.
+
+So there is a second gate, and it is not optional. **You have not finished
+until the visual audit is clean at every width, with the deck stressed.**
+
+```
+python -m http.server 8801 --bind 127.0.0.1 --directory out
+```
+
+then open `http://127.0.0.1:8801/<deck>.html?audit=stress` and read the panel
+that appears along the bottom. Resize and re-run with `__audit('stress')` in
+the console at each of **1920, 1440, 1280, 1024, 768, 390**. A clean audit at
+one width proves nothing about the others — the grids change column count
+between them, which is exactly where layout breaks.
+
+It reports five things, and each is a thing a reader would have noticed:
+
+| | |
+|---|---|
+| `clipped` | an `overflow:hidden` ancestor is cutting content off. The silent one: no scrollbar, no ellipsis, just a missing word |
+| `spill` | a visible leaf painting outside its frame, and not inside anything the reader can scroll to reach |
+| `hairline` | text under 9px, which is decoration pretending to be prose |
+| `empty` | a frame with a heading and nothing visible under it — a failed reveal, or a content-pack list nobody filled |
+| `collide` | two visible text boxes on top of each other |
+
+### Why `?audit=stress` and not just `?audit`
+
+**Run it stressed or the run is close to worthless.** The audit swaps the
+deck's labels for the longest ones the canvas can actually produce before it
+measures. This matters more than anything else on this page: at the time it was
+written, the deck was clean at all six widths with the smoke pack's short
+placeholder text in it, and **all eight go-live gate tiles were slicing the
+dimension name off** the moment a real name went in. A pill was `white-space:
+nowrap` inside a tile with `overflow:hidden`, so the label was cut mid-word with
+nothing to say it had been. The go-live gates are the most-read frame in the
+deck. Short prose in the content pack hides this completely, and the next
+engagement's prose will not be short.
+
+### Two things the audit will not do, and why you should not make it
+
+**It does not trust a rectangle.** Everything inside a closed `<details>` still
+returns a full `getBoundingClientRect()`, so a plain overflow sweep of this deck
+reports 23 dimension panels spilling 167px over the cards beneath them — all of
+it invisible, none of it real. Nothing is reported unless `checkVisibility()`
+agrees it is on screen. Likewise an inline element that wraps has a bounding box
+spanning both lines and the whole column, which encloses every neighbour on the
+first line; collisions are measured on `getClientRects()` line boxes instead.
+Both guards are gated in `verify.py`. An audit that cries wolf is an audit
+nobody runs twice, and that is a worse outcome than having no audit.
+
+**It does not fail the build.** Layout is only real in a browser, at a width,
+and the plugin installs on `uv` alone — adding a headless browser to lint one
+HTML file is a bigger dependency than the thing being linted, and it would still
+only measure the widths someone remembered to list. So the audit ships inside
+the deck, costs nothing until asked for, and a person runs it. That person is
+you. `verify.py` gates that the audit is still *present*; it cannot gate that
+you looked.
+
+### When it reports something
+
+Same rule as everywhere else here: **fix the cause, never the check.** If a
+label does not fit, give up the tracking before the size, and give up the size
+only as far as the 9px floor — and never truncate. A clipped dimension name is a
+lost fact, and an ellipsis is only a politer way to lose it. If you are about to
+raise a threshold to make the panel go quiet, you are about to ship the defect.
+
+---
+
 ## What the artefacts must contain
 
 Beyond the scores, these earn their place and should not be dropped to save
