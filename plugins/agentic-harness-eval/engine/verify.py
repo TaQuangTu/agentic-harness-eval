@@ -147,8 +147,21 @@ def main():
     # gating dimension had never been looked at. Both report a gap in the
     # ENGAGEMENT as a defect in the SOLUTION, which is the one reading the
     # canvas says the instrument must never produce.
-    modes = {d: s.get("assessment_mode", "Assessed")
-             for d, s in gen.SCORES.items()}
+    # Read the raw key. This used to be .get(..., "Assessed") -- the same
+    # default gen_report applied -- so "every scoreboard Mode cell is the mode
+    # that was recorded" compared a default against itself and passed on the
+    # very defect it names. A check that cannot fail is worse than no check,
+    # because it is counted in the total and read as cover.
+    _modeless = sorted(d for d, s in gen.SCORES.items()
+                       if "assessment_mode" not in s)
+    check("every score in the run record records how it was assessed",
+          not _modeless,
+          "dimensions %s carry no assessment_mode. Nothing downstream may "
+          "assume Assessed on their behalf: that is how a dimension nobody "
+          "examined reaches the client as one that was."
+          % ", ".join("d%d" % d for d in _modeless))
+    modes = {d: s["assessment_mode"] for d, s in gen.SCORES.items()
+             if "assessment_mode" in s}
     want_level = {d: ("L%d" % s["level"] if s["level"] is not None
                       else "NO SCORE")
                   for d, s in gen.SCORES.items()}

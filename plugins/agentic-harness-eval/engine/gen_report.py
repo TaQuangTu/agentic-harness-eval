@@ -102,7 +102,22 @@ def mode_cell(dim_id):
     # Read the recorded mode. This column used to be the literal string "Assessed"
     # on every row, so a dimension nobody could examine printed as one that was --
     # the report asserted coverage it did not have.
-    return SCORES[dim_id].get("assessment_mode", "Assessed")
+    #
+    # Defaulting to "Assessed" when the key is absent reintroduces exactly that
+    # defect for any record written before the field existed or edited by hand,
+    # and it did: verify.py applied the same default, so the check that compares
+    # the printed mode against the recorded one was comparing a default with
+    # itself and could not fail. A missing mode is not an assessed dimension --
+    # it is a record we cannot honestly render, so say so and stop.
+    try:
+        return SCORES[dim_id]["assessment_mode"]
+    except KeyError:
+        raise SystemExit(
+            "run record: dimension %d has no assessment_mode. Every score "
+            "carries Assessed / Advisory / Not assessed, and the report will "
+            "not guess: guessing is how a dimension nobody examined prints as "
+            "one that was. Re-record it with record_score, which always writes "
+            "the field." % dim_id)
 
 
 def level_cell(dim_id):
