@@ -9,7 +9,7 @@
 ![Python](https://img.shields.io/badge/python-3.11+-3776AB?style=flat-square)
 ![Commands](https://img.shields.io/badge/slash_commands-2-1F883D?style=flat-square)
 ![Skills](https://img.shields.io/badge/skills-2-1F883D?style=flat-square)
-![Gate checks](https://img.shields.io/badge/consistency_checks-93-FFCC2C?style=flat-square)
+![Gate checks](https://img.shields.io/badge/consistency_checks-103-FFCC2C?style=flat-square)
 ![OWASP](https://img.shields.io/badge/OWASP-ASI01–ASI10-000000?style=flat-square)
 
 <br>
@@ -45,7 +45,7 @@ Two failure modes this is built against:
 
 ## How it works — the whole thing in one picture
 
-<img src="assets/pipeline.svg" alt="The solution feeds /harness-eval, which writes one JSON run record. /health-check-artefacts reads that record and builds the Word report and the HTML scroll story. verify.py runs 93 consistency checks and fails the build on any mismatch." width="100%">
+<img src="assets/pipeline.svg" alt="The solution feeds /harness-eval, which writes one JSON run record. /health-check-artefacts reads that record and builds the Word report and the HTML scroll story. verify.py runs 103 consistency checks and fails the build on any mismatch." width="100%">
 
 <details>
 <summary>Same pipeline as a flowchart, if you prefer it that way</summary>
@@ -74,7 +74,7 @@ flowchart LR
 
     G["<b>Word report</b><br/>.docx"]
     H["<b>Scroll story</b><br/>single-file .html"]
-    I{{"<b>verify.py</b><br/>93 consistency checks"}}
+    I{{"<b>verify.py</b><br/>103 consistency checks"}}
 
     A --> S1
     S1 -- "MCP tools write" --> D
@@ -690,13 +690,21 @@ agentic-harness-eval/
     │   ├── build_all.py                entry point, enforces build order
     │   ├── gen_report.py  build_docx.py
     │   ├── gen_deck.py    deck_theme.py  diagrams.py
-    │   ├── verify.py                   THE GATE — 93 checks, exits non-zero
+    │   ├── verify.py                   THE GATE — 103 checks, exits non-zero
     │   ├── contract.py                 what the engine needs from a content pack
     │   ├── deck_audit.py               the visual review, carried inside the deck
+    │   ├── canvas.py                   THE BAR — the one answer to "what level
+    │   │                               does this dimension have to reach"
+    │   ├── outcomes.py                 the five gate states and the evidence
+    │   │                               grades, derived and never stored
+    │   ├── refdata.py  reference/      dated reference data, every file carrying
+    │   │                               as_of, source_refs and verification
+    │   ├── gen_canvas_docs.py          regenerates the canvas tables in the docs
     │   └── config.py
     │
     └── content-template/               copy, rename, fill in
         ├── README.md                    what feeds what, and the fill order
+        ├── run.json                     a smoke run, so a clean checkout builds
         ├── brand.py  narrative.md  actions.py
         ├── candid.py  deck_text.py  registers.py
         ├── diagram_data.py  sweep.py

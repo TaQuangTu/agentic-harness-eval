@@ -27,13 +27,31 @@ to use it.
   counts    N_FINDINGS  N_CRITICAL  N_HIGH  N_MEDIUM  N_LOW
             N_BEFORE  N_AFTER  N_GATE_FINDINGS
             N_NONGATE_CRITICAL  N_BEFORE_SIMPLE  N_BEFORE_COMPLEX
-            N_GATES_AT_L4  N_BELOW_L3
+            N_GATES_AT_BAR  N_BELOW_L3
             N_X  N_X_CRITICAL  N_X_HIGH  N_X_MEDIUM  N_X_LOW  AVG_X
             N_ASSUMPTIONS  N_DEPENDENCIES  N_DEPS_CRITICAL
             N_CORRECTIONS  N_CORRECTIONS_WITHDRAWN
+  the bar   GATE_BAR  N_GATES  N_DIMENSIONS
+  gate      N_GATE_PASS  N_GATE_FAIL_CONFIRMED  N_GATE_NOT_DEMONSTRATED
+  states    N_GATE_CNA  N_GATE_NA
 
 Never type a number this list can compute for you. That is the whole point of
 the instrument: the report cannot contradict the run record.
+
+GATE_BAR rather than a typed "L4". The bar is L4 by default and the engagement
+profile can move it -- an observing or advising system is held to L3, a
+high-consequence one is held up, never below L3. A report with "level 4" typed
+into it is a report that will be wrong on the first engagement where that
+happens, and wrong in the sentence executives read first.
+
+The five gate-state counts are not five ways of saying "failed". N_GATE_PASS
+and N_GATE_FAIL_CONFIRMED are claims about the solution. N_GATE_NOT_DEMONSTRATED
+and N_GATE_CNA are claims about the assessment -- the control may well be
+present and working, and what is established is that it was not shown. Both
+block go-live; only the first two are failures. Write them that way: "could not
+confirm", never "fails". engine/verify.py reads the note and recommendation on
+every gate in one of those states and fails the build on the language of
+failure, so this is enforced rather than hoped for.
 -->
 
 **Client:** Client Name
@@ -92,10 +110,19 @@ Two or three paragraphs a board member can read on their own. What was
 assessed, against what, and what the answer is. No jargon, no forward
 references.
 
-**Headline position.** {{N_GATES_AT_L4}} of the 8 gating dimensions are at
-level 4. {{N_BELOW_L3}} dimensions sit below level 3. {{N_FINDINGS}} findings
-were raised across the four clusters, of which {{N_CRITICAL}} are Critical and
+**Headline position.** {{N_GATES_AT_BAR}} of the {{N_GATES}} gating dimensions
+are at {{GATE_BAR}}, the level this engagement's profile requires of them.
+{{N_BELOW_L3}} dimensions sit below level 3. {{N_FINDINGS}} findings were
+raised across the four clusters, of which {{N_CRITICAL}} are Critical and
 {{N_HIGH}} are High.
+
+**What the gates that are not at the bar actually mean.** Of the gates below
+it, {{N_GATE_FAIL_CONFIRMED}} were examined and found deficient;
+{{N_GATE_NOT_DEMONSTRATED}} were not evidenced to the grade the level requires,
+which is a statement about what was shown rather than about the control, and
+{{N_GATE_CNA}} could not be assessed at all. Say which is which here, in
+sentences, and do not merge them: all of them block go-live, and only the first
+group is a finding against the solution.
 
 State the confidence position: what access was granted, what was not, and
 therefore that the assessment rests on {{N_ASSUMPTIONS}} named assumptions and

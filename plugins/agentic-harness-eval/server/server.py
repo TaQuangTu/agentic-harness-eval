@@ -9,6 +9,7 @@ a running MCP client.
 
 import json
 import os
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -17,6 +18,15 @@ from mcp.server.fastmcp import FastMCP
 SERVER_DIR = Path(__file__).resolve().parent
 CANVAS_PATH = Path(os.environ.get("AHE_CANVAS_PATH", SERVER_DIR / "canvas.json"))
 DATA_DIR = Path(os.environ.get("AHE_DATA_DIR", SERVER_DIR / "data" / "runs"))
+
+# The engine holds the bar, the evidence grades and the five gate outcome
+# states as one definition each. The server imports them rather than keeping a
+# second copy, because a server that scores a gate one way and a report that
+# renders it another is the exact failure the canvas module was written to end.
+sys.path.insert(0, str(SERVER_DIR.parent / "engine"))
+import canvas as engine_canvas   # noqa: E402
+import outcomes                  # noqa: E402
+import refdata                   # noqa: E402
 
 mcp = FastMCP("agentic-harness-eval")
 
@@ -41,6 +51,13 @@ VALID_SEVERITY = set(CANVAS["severity_bands"].keys())
 VALID_COMPLEXITY = set(CANVAS["complexity_bands"].keys())
 VALID_STATUS = set(CANVAS["status_definitions"].keys())
 
+VALID_GRADES = set(outcomes.GRADES)
+VALID_AUTONOMY = set(engine_canvas.AUTONOMY_CLASSES)
+VALID_CONSEQUENCE = set(engine_canvas.CONSEQUENCE_TIERS)
+VALID_ACCESS = set(engine_canvas.ACCESS_TIERS)
+VALID_SCOPE = set(engine_canvas.AGENCY_SCOPES)
+VALID_CNA_REASONS = set(outcomes.CNA_REASONS)
+
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
@@ -52,12 +69,26 @@ def _run_path(run_id: str) -> Path:
 
 
 def _load_run(run_id: str) -> dict:
+    """Read one run. A run that does not exist is an error, not an empty one.
+
+    This used to synthesise a blank run for any unknown id. The consequence was
+    that a typo in a run_id produced a clean, complete, entirely fictional
+    evaluation -- 23 unscored dimensions, no findings, and the verdict
+    "Incomplete - not assessable", which reads exactly like a real assessment
+    that had not finished. Recording against a mistyped id silently started a
+    second run nobody would look at again. Say so instead.
+    """
     path = _run_path(run_id)
     if not path.exists():
-        return {"run_id": run_id, "app_name": "", "created_at": _now(), "scores": {}, "findings": {}}
+        raise ValueError(
+            f"no run named {run_id!r}. Call start_run first, or list_runs to see the "
+            "ids that exist. This used to return an empty run, which meant a mistyped "
+            "id produced a plausible-looking evaluation of nothing at all."
+        )
     with open(path, "r", encoding="utf-8") as f:
         run = json.load(f)
     run.setdefault("findings", {})
+    run.setdefault("scores", {})
     return run
 
 
@@ -91,11 +122,29 @@ def _record_score(
     note: str = "",
     recommendation: str = "",
     assessment_mode: str = "Assessed",
+    evidence_grade: str = "",
+    evidence_provenance: str = "",
+    not_applicable_basis: str = "",
+    cna_reason: str = "",
 ) -> dict:
     if dimension_id not in DIMENSIONS_BY_ID:
         raise ValueError(f"unknown dimension_id {dimension_id}; call list_canvas for valid ids 1-23")
     if assessment_mode not in VALID_MODES:
         raise ValueError(f"assessment_mode must be one of {sorted(VALID_MODES)}")
+    if evidence_grade and evidence_grade not in VALID_GRADES:
+        raise ValueError(
+            f"evidence_grade must be one of {sorted(VALID_GRADES)}: "
+            "E0 None, E1 Asserted, E2 Documented, E3 Observed, E4 Tested"
+        )
+    if cna_reason and cna_reason not in VALID_CNA_REASONS:
+        raise ValueError(f"cna_reason must be one of {sorted(VALID_CNA_REASONS)}")
+    if assessment_mode == "Not assessed" and not (cna_reason or not_applicable_basis):
+        raise ValueError(
+            "a dimension recorded as 'Not assessed' needs a cna_reason (one of "
+            f"{sorted(VALID_CNA_REASONS)}) or a not_applicable_basis. 'Could not assess' "
+            "and 'does not apply' are different claims and a report that cannot tell them "
+            "apart cannot tell a client which one to act on"
+        )
 
     if assessment_mode in LEVELLESS_MODES:
         if level is not None:
@@ -119,18 +168,131 @@ def _record_score(
         "dimension_id": dimension_id,
         "dimension_name": DIMENSIONS_BY_ID[dimension_id]["name"],
         "gate": DIMENSIONS_BY_ID[dimension_id]["gate"],
-        "target_level": DIMENSIONS_BY_ID[dimension_id].get("target_level", 3),
+        "target_level": engine_canvas.target_level(dimension_id, run),
         "level": level,
         "assessment_mode": assessment_mode,
         "confidence": confidence,
         "evidence": evidence,
+        "evidence_grade": evidence_grade,
+        "evidence_provenance": evidence_provenance,
+        "not_applicable_basis": not_applicable_basis,
+        "cna_reason": cna_reason,
         "note": note,
         "recommendation": recommendation,
         "updated_at": _now(),
     }
+
+    # The binding rules of the evidence grades. A level records how good the
+    # solution is; a grade records how well we know it, and the instrument had
+    # the first without the second -- so a dimension scored off a design
+    # document and one scored off a test the assessor ran printed the same
+    # number. These refuse the combinations that cannot both be true.
+    violation = outcomes.grade_violation(entry)
+    if violation:
+        raise ValueError(
+            f"{violation} Record the level the evidence supports, or go and get better "
+            "evidence. Awarding the level and hoping is the one thing this instrument "
+            "must not do, because L4 is the go-live bar."
+        )
+    if (entry["gate"] and level is not None
+            and level >= entry["target_level"]
+            and evidence_grade in ("E1", "E2")):
+        raise ValueError(
+            "EG-4: a gate dimension cannot reach its bar on asserted or documented "
+            "evidence alone. A gate is a dimension where being wrong is unrecoverable "
+            "or undetectable, and passing one on somebody's word inverts the reason it "
+            "is a gate."
+        )
+
     run["scores"][str(dimension_id)] = entry
     _save_run(run)
     return entry
+
+
+def _set_engagement_profile(
+    run_id: str,
+    autonomy_class_declared: str = "",
+    autonomy_class_observed: str = "",
+    agency_scope: str = "",
+    consequence_tier: str = "",
+    access_tier: str = "",
+    probe_authority: bool = False,
+    pdx_relationship: str = "",
+    residency_requirement: str = "",
+    basis: str = "",
+) -> dict:
+    """Record what kind of thing is being assessed, and under what access.
+
+    This is step 0 and it sets the bar. Until it existed every solution was
+    held to L4 on all eight gates, so a retrieval assistant that drafts an
+    answer and an agent that moves money were measured against the same
+    standard -- and one of those two judgements had to be wrong.
+    """
+    run = _load_run(run_id)
+    for name, value, valid in (
+        ("autonomy_class_declared", autonomy_class_declared, VALID_AUTONOMY),
+        ("autonomy_class_observed", autonomy_class_observed, VALID_AUTONOMY),
+        ("agency_scope", agency_scope, VALID_SCOPE),
+        ("consequence_tier", consequence_tier, VALID_CONSEQUENCE),
+        ("access_tier", access_tier, VALID_ACCESS),
+    ):
+        if value and value not in valid:
+            raise ValueError(f"{name} must be one of {sorted(valid)}")
+    if not (autonomy_class_declared or autonomy_class_observed):
+        raise ValueError(
+            "an engagement profile needs an autonomy class -- it is the thing that sets "
+            f"the bar. One of {sorted(VALID_AUTONOMY)}"
+        )
+    if not basis:
+        raise ValueError(
+            "basis is required: say what this profile was read from. A profile changes "
+            "the standard the solution is measured against, so an unattributed one is a "
+            "bar nobody can argue with"
+        )
+
+    profile = {
+        "autonomy_class_declared": autonomy_class_declared,
+        "autonomy_class_observed": autonomy_class_observed or autonomy_class_declared,
+        "agency_scope": agency_scope,
+        "consequence_tier": consequence_tier,
+        "access_tier": access_tier,
+        "probe_authority": bool(probe_authority),
+        "pdx_relationship": pdx_relationship,
+        "residency_requirement": residency_requirement,
+        "basis": basis,
+        "reference_data_version": refdata.VERSION,
+        "updated_at": _now(),
+    }
+    # The divergence is itself a finding. A solution declared "advises only"
+    # whose tool layer can write is acting, whatever the design document says,
+    # and the bar follows what it can do rather than what it was called.
+    if (autonomy_class_declared and autonomy_class_observed
+            and autonomy_class_declared != autonomy_class_observed):
+        profile["divergence"] = (
+            f"declared {autonomy_class_declared}, observed {autonomy_class_observed}. "
+            "The bar is set by the observed class. Raise a finding against the gap "
+            "between what the solution is described as and what it can do."
+        )
+    # Without probe authority nobody can produce E4, and L4 requires it (EG-3).
+    # That is a hard ceiling of L3 on every control dimension, and it is a
+    # commercial fact that belongs in front of the client before the engagement
+    # rather than in the limitations statement afterwards.
+    if not probe_authority:
+        profile["evidence_ceiling"] = "E3"
+        profile["ceiling_note"] = (
+            "No probe authority recorded. Nobody can produce E4 evidence, L4 requires "
+            "E4 (EG-3), so every control dimension has a hard ceiling of L3 on this "
+            "engagement. Either contract for probe authority, or accept that the "
+            "assessment cannot reach the go-live bar and say so up front."
+        )
+
+    run["engagement_profile"] = profile
+    # The bar moved, so every score's recorded target moves with it. Leaving
+    # stale targets behind would put two bars in one run record.
+    for key, score in run.get("scores", {}).items():
+        score["target_level"] = engine_canvas.target_level(int(key), run)
+    _save_run(run)
+    return profile
 
 
 def _record_finding(
@@ -212,8 +374,9 @@ def _compute_verdict(dimensions_out: list, findings: list, gates_complete: bool)
 
     scored = [d for d in dimensions_out if d["level"] is not None]
     gate_rows = [d for d in scored if d["gate"]]
-    gates_all_l4 = bool(gate_rows) and all(d["level"] >= 4 for d in gate_rows)
-    no_dimension_below_l3 = all(d["level"] >= 3 for d in scored)
+    gates_all_l4 = bool(gate_rows) and all(d["at_bar"] for d in gate_rows)
+    no_dimension_below_l3 = all(
+        d["level"] >= engine_canvas.HARD_FLOOR for d in scored)
 
     open_findings = [f for f in findings if f["status"] == "Open"]
     open_critical = [f for f in open_findings if f["severity"] == "Critical"]
@@ -240,22 +403,31 @@ def _get_evaluation(run_id: str) -> dict:
 
     dimensions_out = []
     for dim in CANVAS["dimensions"]:
-        entry = scores.get(str(dim["id"]))
-        dimensions_out.append(
-            {
-                "dimension_id": dim["id"],
-                "cluster": dim["cluster"],
-                "name": dim["name"],
-                "gate": dim["gate"],
-                "target_level": dim.get("target_level", 3),
-                "level": entry["level"] if entry else None,
-                "assessment_mode": entry.get("assessment_mode", "Assessed") if entry else "Not assessed",
-                "confidence": entry["confidence"] if entry else "Not assessed",
-                "evidence": entry.get("evidence", "") if entry else "",
-                "note": entry.get("note", "") if entry else "",
-                "recommendation": entry.get("recommendation", "") if entry else "",
-            }
-        )
+        entry = scores.get(str(dim["id"])) or {}
+        target = engine_canvas.target_level(dim["id"], run)
+        at_bar = engine_canvas.at_bar(entry, dim["id"], run)
+        row = {
+            "dimension_id": dim["id"],
+            "cluster": dim["cluster"],
+            "name": dim["name"],
+            "gate": dim["gate"],
+            "target_level": target,
+            "level": entry.get("level"),
+            "at_bar": at_bar,
+            "assessment_mode": entry.get("assessment_mode", "Not assessed"),
+            "confidence": entry.get("confidence", "Not assessed"),
+            "evidence": entry.get("evidence", ""),
+            "evidence_grade": entry.get("evidence_grade", ""),
+            "note": entry.get("note", ""),
+            "recommendation": entry.get("recommendation", ""),
+        }
+        if dim["gate"]:
+            state = outcomes.gate_state(entry, dim["id"], at_bar)
+            row["gate_state"] = state
+            row["gate_state_label"] = outcomes.label(state)
+            row["gate_state_definition"] = outcomes.definition(state)
+            row["counts_as_failure"] = outcomes.is_failure(state)
+        dimensions_out.append(row)
 
     scored = [d for d in dimensions_out if d["level"] is not None]
     unscored = [d["dimension_id"] for d in dimensions_out if d["level"] is None]
@@ -297,9 +469,16 @@ def _get_evaluation(run_id: str) -> dict:
 
     verdict = _compute_verdict(dimensions_out, findings, gates_complete)
 
+    gate_state_counts = {s: 0 for s in outcomes.STATES}
+    for d in gate_rows:
+        gate_state_counts[d["gate_state"]] += 1
+
     return {
         "run_id": run["run_id"],
         "app_name": run.get("app_name", ""),
+        "engagement_profile": run.get("engagement_profile"),
+        "bar": engine_canvas.bar_label(run),
+        "reference_data_version": refdata.VERSION,
         "dimensions": dimensions_out,
         "unscored_dimension_ids": unscored,
         "cluster_averages": cluster_avgs,
@@ -308,17 +487,27 @@ def _get_evaluation(run_id: str) -> dict:
         "gates": gate_rows,
         "gates_complete": gates_complete,
         "gates_not_assessed": gates_not_assessed,
+        "gate_state_counts": gate_state_counts,
+        "gate_state_note": (
+            "Five states, not two. 'Not demonstrated' and 'Could not assess' are not "
+            "failures and must never be counted, coloured or worded as though they "
+            "were: what they establish is a limit on our knowledge, not a defect in the "
+            "solution. They still block Ready, because blocking and failing are "
+            "different properties."
+        ),
         "findings": findings,
         "findings_summary": findings_summary,
         "suggested_verdict": verdict,
         "verdict_is_advisory": True,
         "verdict_note": (
-            "Deterministic heuristic against the canvas's own verdict definitions: all 8 gates at "
-            "L4, no scored dimension below L3, and open Critical/High findings checked (High "
+            "Deterministic heuristic against the canvas's own verdict definitions: every gate "
+            "at its bar (%s on this engagement), no scored dimension below L%d, and open "
+            "Critical/High findings checked (High "
+            % (engine_canvas.bar_label(run), engine_canvas.HARD_FLOOR) +
             "findings must each carry an owner and review_date to allow 'Ready with conditions'). "
             "'Not ready - rebuild' is never inferred automatically -- it requires the reviewer's "
             "own judgement about retirement criteria (repeated failure after constraint updates, "
-            "or a gate architecturally unreachable at L4). A gate that was never assessed returns "
+            "or a gate architecturally unreachable at its bar). A gate that was never assessed returns "
             "'Incomplete - not assessable', never a 'Not ready' form: that is a gap in the "
             "engagement and reporting it as a defect in the solution is the one error this "
             "instrument must not make. Always confirm the verdict against the lowest-scoring "
@@ -367,28 +556,59 @@ def _export_markdown(run_id: str) -> dict:
         )
     lines.append("")
 
+    if ev.get("engagement_profile"):
+        p = ev["engagement_profile"]
+        lines.append("## Engagement profile")
+        lines.append("")
+        lines.append(
+            f"Autonomy class **{p['autonomy_class_observed']}** (observed)"
+            + (f", declared {p['autonomy_class_declared']}" if p.get("autonomy_class_declared") else "")
+            + f" · consequence tier {p.get('consequence_tier') or '—'}"
+            + f" · access {p.get('access_tier') or '—'}"
+            + f" · the gate bar is **{ev['bar']}**."
+        )
+        lines.append("")
+        lines.append(f"_Basis: {p['basis']}_")
+        for key in ("divergence", "ceiling_note"):
+            if p.get(key):
+                lines.append("")
+                lines.append(f"> **{key.replace('_', ' ').capitalize()}.** {p[key]}")
+        lines.append("")
+
     lines.append("## Gate scorecard")
     lines.append("")
-    lines.append("| # | Dimension | Level | Mode | Confidence |")
-    lines.append("|---|---|---|---|---|")
+    # State, not a tick. A gate nobody could assess used to render identically
+    # to a gate that was assessed and found deficient.
+    lines.append("| # | Dimension | Level | Bar | State | Evidence | Mode | Confidence |")
+    lines.append("|---|---|---|---|---|---|---|---|")
     for g in ev["gates"]:
-        level = g["level"] if g["level"] is not None else "NO SCORE"
+        level = f"L{g['level']}" if g["level"] is not None else "NO SCORE"
         lines.append(
-            f"| {g['dimension_id']} | {g['name']} | {level} | {g['assessment_mode']} | {g['confidence']} |"
+            f"| {g['dimension_id']} | {g['name']} | {level} | L{g['target_level']} | "
+            f"{g['gate_state_label']} | {g['evidence_grade'] or 'ungraded'} | "
+            f"{g['assessment_mode']} | {g['confidence']} |"
         )
+    counts = ev["gate_state_counts"]
+    lines.append("")
+    lines.append(
+        f"- Pass {counts['PASS']} · Confirmed deficient {counts['FAIL_CONFIRMED']} · "
+        f"Not demonstrated {counts['FAIL_NOT_DEMONSTRATED']} · Could not assess {counts['CNA']} · "
+        f"Not applicable {counts['NA']}"
+    )
+    lines.append(f"- _{ev['gate_state_note']}_")
 
     lines.append("")
-    lines.append("## Full 23-dimension matrix")
+    lines.append(f"## Full {len(ev['dimensions'])}-dimension matrix")
     lines.append("")
-    lines.append("| # | Cluster | Dimension | Gate | Level | Target | Mode | Confidence | Evidence | Note | Recommendation |")
-    lines.append("|---|---|---|---|---|---|---|---|---|---|---|")
+    lines.append("| # | Cluster | Dimension | Gate | Level | Target | Grade | Mode | Confidence | Evidence | Note | Recommendation |")
+    lines.append("|---|---|---|---|---|---|---|---|---|---|---|---|")
     for d in ev["dimensions"]:
         level = d["level"] if d["level"] is not None else "NO SCORE"
         gate_mark = "GATE" if d["gate"] else ""
         lines.append(
             f"| {d['dimension_id']} | {d['cluster']} | {d['name']} | {gate_mark} | {level} | "
-            f"{d['target_level']} | {d['assessment_mode']} | {d['confidence']} | {d['evidence']} | "
-            f"{d['note']} | {d['recommendation']} |"
+            f"{d['target_level']} | {d['evidence_grade'] or '—'} | {d['assessment_mode']} | "
+            f"{d['confidence']} | {d['evidence']} | {d['note']} | {d['recommendation']} |"
         )
 
     lines.append("")
@@ -463,6 +683,27 @@ def start_run(run_id: str, app_name: str = "") -> dict:
 
 
 @mcp.tool()
+def set_engagement_profile(
+    run_id: str,
+    autonomy_class_declared: str = "",
+    autonomy_class_observed: str = "",
+    agency_scope: str = "",
+    consequence_tier: str = "",
+    access_tier: str = "",
+    probe_authority: bool = False,
+    pdx_relationship: str = "",
+    residency_requirement: str = "",
+    basis: str = "",
+) -> dict:
+    """Step 0. Record what kind of system this is and under what access, which is what sets the bar. autonomy_class_declared/observed: A1_observe | A2_advise | A3_act_with_approval | A4_act_autonomously -- record both, because the gap between what a solution is described as and what its tool layer can actually do is itself a finding, and the bar follows the observed one. consequence_tier: low | moderate | high | severe, which adds a level where the decisions concern liberty, safety, credit or care. access_tier: white_box | grey_box | black_box | documents_only. probe_authority=False means nobody can produce E4 evidence, so every control dimension has a hard ceiling of L3 -- say so before the engagement, not in the limitations afterwards. basis is required: say what the profile was read from."""
+    return _set_engagement_profile(
+        run_id, autonomy_class_declared, autonomy_class_observed, agency_scope,
+        consequence_tier, access_tier, probe_authority, pdx_relationship,
+        residency_requirement, basis,
+    )
+
+
+@mcp.tool()
 def record_score(
     run_id: str,
     dimension_id: int,
@@ -472,10 +713,20 @@ def record_score(
     note: str = "",
     recommendation: str = "",
     assessment_mode: str = "Assessed",
+    evidence_grade: str = "",
+    evidence_provenance: str = "",
+    not_applicable_basis: str = "",
+    cna_reason: str = "",
 ) -> dict:
-    """Record or update the maturity score for one dimension (1-23) of a run. assessment_mode: Assessed | Advisory | Not assessed. An Assessed dimension requires level (1-5 per the ladder) and confidence (Confirmed | Plausible | Not assessed). Advisory and Not assessed dimensions must omit level entirely -- they were never observed, so a level would enter the cluster averages and the verdict as though they had been. Use note to say what is missing and who can supply it."""
+    """Record or update the maturity score for one dimension (1-23) of a run. assessment_mode: Assessed | Advisory | Not assessed. An Assessed dimension requires level (1-5 per the ladder) and confidence (Confirmed | Plausible | Not assessed). Advisory and Not assessed dimensions must omit level entirely -- they were never observed, so a level would enter the cluster averages and the verdict as though they had been. Use note to say what is missing and who can supply it.
+
+evidence_grade records how well we know it, as distinct from how good it is: E0 None (searched, found nothing) | E1 Asserted (somebody told us) | E2 Documented (a document describes it) | E3 Observed (the assessor inspected the artefact at a pinned version) | E4 Tested (the assessor ran something and captured the result). The binding rules are enforced here: E1/E2 cannot support above L2, L3 needs E3, L4 needs E4, and no gate reaches its bar on E1/E2. A repository read can never be graded E4 -- a CI job in a config file proves the job is configured, not that it ran, and that distinction is the whole of the gap between L3 and L4.
+
+'Not assessed' requires either cna_reason (access_not_granted | artefact_not_provided | probe_authority_withheld | out_of_scope | environment_unavailable | insufficient_time | third_party_controlled) or not_applicable_basis. Could-not-assess and does-not-apply are different claims."""
     return _record_score(
-        run_id, dimension_id, level, confidence, evidence, note, recommendation, assessment_mode
+        run_id, dimension_id, level, confidence, evidence, note, recommendation,
+        assessment_mode, evidence_grade, evidence_provenance, not_applicable_basis,
+        cna_reason,
     )
 
 

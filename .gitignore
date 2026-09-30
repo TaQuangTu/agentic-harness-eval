@@ -17,8 +17,14 @@ __pycache__/
 content/
 content-*/
 !content-template/
-out/
 runs/
+
+# Built artefacts. `out-*/` for the same reason as `content-*/`: --out takes any
+# directory, an operator building two engagements side by side names them, and a
+# built report is the client's material in full -- findings, candid analysis,
+# named owners -- in a file git would otherwise have offered to commit.
+out/
+out-*/
 
 # Per-machine Claude Code settings. .claude/launch.json is committed instead:
 # it serves out/ on 8801, which is what the artefacts skill's visual review

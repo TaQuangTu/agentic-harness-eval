@@ -74,6 +74,17 @@ def main():
         check("no unresolved {{MARKER}} in the %s" % label, not left,
               "%d found, first %s" % (len(left), left[0] if left else ""))
 
+    # 1b. Renderer source that leaked into the prose instead of being run.
+    #     A broken edit once shipped the literal `" + BAR_LABEL + "` into the
+    #     deck's gate section and every check above passed, because no check
+    #     read that sentence. This one reads all of them.
+    _leak = re.compile(r'"\s*\+\s*[A-Za-z_]\w*|[A-Za-z_]\w*\s*\+\s*"'
+                       r'|%\([a-z_]+\)s|%s(?![a-z])')
+    for label, text in (("report", md), ("deck", page)):
+        left = _leak.findall(text)
+        check("no unrendered renderer source in the %s" % label, not left,
+              "%d found, first %r" % (len(left), left[0] if left else ""))
+
     # 2. Every F-n, D-n and A-n reference resolves to a register row.
     dep_ids = set(int(d[0][2:]) for d in registers.DEPENDENCIES)
     asm_ids = set(int(a[0][2:]) for a in registers.ASSUMPTIONS)
@@ -721,6 +732,93 @@ def main():
           not _dupes,
           "; ".join("%dx %r" % (_ledes.count(d), d[:70]) for d in _dupes))
 
+    # ------------------------------------------------ gates and evidence ---
+    # Six checks on the half of the instrument that decides go-live. Each one
+    # exists because the failure it catches is silent: the artefact still
+    # builds, the numbers still add up, and the sentence the client reads is
+    # stronger than the evidence behind it.
+    import canvas
+    import outcomes
+
+    _gate_state = {d: gen.gate_state(d) for d in canvas.GATE_IDS}
+    _findings_on = {}
+    for _f in gen.FINDINGS.values():
+        _findings_on.setdefault(_f["dimension_id"], []).append(_f)
+
+    # VC-G1. GS-1. A gate nobody could assess must not be totalled with the
+    # gates that were assessed and found wanting. The headline count is the
+    # number most often quoted back at us in a steering meeting, so if it
+    # folds four states into one the meeting is being misled by arithmetic.
+    _hdr = gen.counts()
+    _states = outcomes.summary(gen.SCORES, gen.at_bar)
+    check("the gate count totals every gate exactly once",
+          sum(_states.values()) == len(canvas.GATE_IDS)
+          and _states["PASS"] == _hdr["N_GATES_AT_BAR"],
+          "%d gates, states total %d, PASS=%d but the headline says %d at the bar"
+          % (len(canvas.GATE_IDS), sum(_states.values()),
+             _states["PASS"], _hdr["N_GATES_AT_BAR"]))
+
+    # VC-G2. EG-5. "Fail -- confirmed" is the language of a claim about the
+    # solution. Nothing may enter that state without someone having looked.
+    _unearned = [d for d, s in _gate_state.items()
+                 if s == "FAIL_CONFIRMED"
+                 and outcomes.best_grade(gen.SCORES[d]) not in outcomes.CONFIRMING_GRADES]
+    check("no gate is called a confirmed failure without confirming evidence",
+          not _unearned,
+          "dimension(s) %s are in FAIL_CONFIRMED on evidence below E3, which "
+          "asserts a deficiency nobody observed"
+          % ", ".join(str(d) for d in _unearned))
+
+    # VC-G3. EG-1..EG-3. The level a score claims against the grade of evidence
+    # under it. The server refuses this at write time; this catches a run record
+    # hand-edited afterwards, which is the only way it can still happen.
+    _overclaim = [(d, outcomes.grade_violation(gen.SCORES[d]))
+                  for d in sorted(gen.SCORES)]
+    _overclaim = [(d, why) for d, why in _overclaim if why]
+    check("no level is recorded above the grade of evidence behind it",
+          not _overclaim,
+          "; ".join("dimension %d: %s" % (d, why.split(".")[0])
+                    for d, why in _overclaim[:4]))
+
+    # VC-G4. An ungraded gate is not a passing gate, it is an unasked question.
+    # This reports rather than assumes, because the engine silently assuming the
+    # best case is precisely the failure mode the grades were added to stop.
+    _ungraded = [d for d in sorted(canvas.GATE_IDS)
+                 if _gate_state[d] not in ("CNA", "NA")
+                 and outcomes.best_grade(gen.SCORES[d]) is None]
+    check("every scored gate records the grade of its evidence",
+          not _ungraded,
+          "dimension(s) %s carry a level with no evidence_grade, so nothing "
+          "downstream can tell a tested control from a described one"
+          % ", ".join(str(d) for d in _ungraded))
+
+    # VC-G5. The wording rule, applied where the overclaim actually happens.
+    _wording = []
+    for d in sorted(canvas.GATE_IDS):
+        for where, term in outcomes.wording_review(
+                gen.SCORES[d], _gate_state[d], _findings_on.get(d, [])):
+            _wording.append("dimension %d %s: %r" % (d, where, term))
+    check("nothing not demonstrated is written in the language of failure",
+          not _wording,
+          "%s. Open with one of: %s"
+          % ("; ".join(_wording[:4]),
+             ", ".join(outcomes.PREFERRED_OPENERS[:2])))
+
+    # VC-G6. GS-1 again, read off the artefacts rather than the run record.
+    # The deck is allowed to say "Not demonstrated"; it is not allowed to print
+    # the word FAILED on a tile whose state is not a failure. This is the check
+    # that would have caught the original defect, where every gate below the bar
+    # rendered "NOT AT L4" in the same red as a confirmed deficiency.
+    _softfail = sum(1 for s in _gate_state.values() if not outcomes.is_failure(s)
+                    and outcomes.blocks_ready(s))
+    _hardfail = sum(1 for s in _gate_state.values() if outcomes.is_failure(s))
+    check("the artefacts distinguish a failed gate from an unproven one",
+          _softfail == 0 or outcomes.label("FAIL_NOT_DEMONSTRATED").lower() in page.lower(),
+          "%d gate(s) are blocking without being failures and the deck never "
+          "uses the words %r, so a reader has no way to tell them from the %d "
+          "that were confirmed deficient"
+          % (_softfail, outcomes.label("FAIL_NOT_DEMONSTRATED"), _hardfail))
+
     # -------------------------------------------------------- discipline ---
     # A backlog is unplannable until you know which skill set each item needs,
     # so full coverage is gated the same way ACTION is. The second check is
@@ -895,6 +993,51 @@ def main():
               "%d. It is the evidence for splitting them, so it has to be the "
               "real number."
               % (_claim.group(1) if _claim else "no number", _lines))
+
+        # The generated extract of the canvas, held to the canvas. docs/vnext
+        # asserts in its own README that this happens on every build, and it
+        # did not: gen_canvas_docs.py grew a --check mode that nothing called.
+        # A 367-line hand-checkable copy of 115 level definitions is exactly
+        # the second source of truth the repo's first rule exists to stop, and
+        # a gap map written against a stale extract is worse than no gap map
+        # because it reads as though somebody checked.
+        import gen_canvas_docs
+        _stale = ""
+        if os.path.isfile(gen_canvas_docs.DOC_PATH):
+            with open(gen_canvas_docs.DOC_PATH, encoding="utf-8") as _h:
+                _stale = "" if _h.read() == gen_canvas_docs.render() else "differs"
+        else:
+            _stale = "missing"
+        check("the generated canvas extract matches the canvas",
+              not _stale,
+              "docs/vnext/current-canvas.md %s. Run: python "
+              "engine/gen_canvas_docs.py" % _stale)
+
+        # Every relative link in our own markdown resolves. Found by hand:
+        # docs/vnext/README.md linked criteria-classification.md, which was
+        # never written. A repo whose selling point is that it cannot
+        # contradict itself cannot ship a table of contents pointing at a file
+        # that does not exist, and this is the cheapest class of defect there
+        # is to gate.
+        _md = []
+        for _base, _dirs, _files in os.walk(_repo):
+            _dirs[:] = [d for d in _dirs
+                        if d not in (".git", "__pycache__", "node_modules")]
+            _md += [os.path.join(_base, f) for f in _files if f.endswith(".md")]
+        _broken = []
+        for _path in _md:
+            with open(_path, encoding="utf-8") as _h:
+                _body = _h.read()
+            for _target in re.findall(r"\]\(([^)#:\s]+)[^)]*\)", _body):
+                if _target.startswith(("#", "/", "http")):
+                    continue
+                if not os.path.exists(
+                        os.path.join(os.path.dirname(_path), _target)):
+                    _broken.append("%s -> %s"
+                                   % (os.path.relpath(_path, _repo), _target))
+        check("every relative link in our own markdown resolves",
+              not _broken,
+              "%d broken link(s): %s" % (len(_broken), "; ".join(_broken[:5])))
 
         # +1 for this check itself, which is the last one appended.
         _total = len(RESULTS) + 1

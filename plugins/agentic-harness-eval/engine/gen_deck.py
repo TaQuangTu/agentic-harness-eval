@@ -32,10 +32,12 @@ Usage (Windows):
 
 import html
 
+import canvas
 import config
 import deck_audit
 import deck_theme
 import diagrams
+import outcomes
 
 try:
     import gen_report as gen   # single source of the report's own logic
@@ -65,13 +67,21 @@ RCOUNTS = registers.counts()
 
 # ---------------------------------------------------------------- integrity ---
 # Fail loudly rather than render a deck that misstates the client's position.
-if len(SCORES) != 23:
-    raise SystemExit("expected 23 dimension scores, run file has %d" % len(SCORES))
-if sorted(SCORES) != list(range(1, 24)):
-    raise SystemExit("dimension ids are not 1..23: %r" % sorted(SCORES))
+#
+# These three checks used to carry the canvas's shape as literals -- 23, 1..23,
+# and the eight gate ids written out. They now assert the run record agrees
+# with the canvas, which is the check that was actually wanted: a gate set that
+# changes in the canvas should change here, and a run record that disagrees
+# with the canvas should stop the build.
+if sorted(SCORES) != sorted(canvas.DIMENSIONS):
+    raise SystemExit(
+        "run record scores %d dimensions, the canvas has %d: %r"
+        % (len(SCORES), canvas.N_DIMENSIONS, sorted(SCORES)))
 GATE_DIMS = sorted(d for d in SCORES if SCORES[d]["gate"])
-if GATE_DIMS != [6, 8, 9, 12, 13, 14, 18, 20]:
-    raise SystemExit("gate set is not the instrument's eight: %r" % GATE_DIMS)
+if GATE_DIMS != list(canvas.GATE_IDS):
+    raise SystemExit(
+        "run record's gate set is not the canvas's: %r, canvas says %r"
+        % (GATE_DIMS, list(canvas.GATE_IDS)))
 UNASSESSED = sorted(d for d, s in SCORES.items() if s["level"] is None)
 if UNASSESSED:
     raise SystemExit(
@@ -81,10 +91,19 @@ if UNASSESSED:
         "them, or build the report alone and state the coverage gap in the narrative. Do "
         "not fill the cells to make the build pass."
         % ", ".join("d%d" % d for d in UNASSESSED))
+# The bar, per dimension, for this engagement. One definition, imported from
+# canvas.py; the deck used to compare against `s["target_level"]` while the
+# report compared against a literal 4.
+TARGET = {d: gen.target(d) for d in SCORES}
+AT_BAR = {d: gen.at_bar(d) for d in SCORES}
+GATE_STATE = {d: gen.gate_state(d) for d in GATE_DIMS}
+BAR = canvas.GATE_BAR
+BAR_LABEL = canvas.bar_label(RUN)
+
 for d, s in SCORES.items():
-    if not 1 <= s["level"] <= 5 or not 1 <= s["target_level"] <= 5:
+    if not 1 <= s["level"] <= 5 or not 1 <= TARGET[d] <= 5:
         raise SystemExit("dimension %d has an off-ladder level" % d)
-    if s["target_level"] == 5:
+    if TARGET[d] == 5:
         raise SystemExit(
             "dimension %d targets L5; L5 is directional and is never a target" % d)
 
@@ -533,12 +552,13 @@ def s_chain():
 def s_exec():
     n_gate = len(GATE_DIMS)
     basis = (
-        "%d of the %d gating dimensions are at level 4, and the lowest-scoring "
+        "%d of the %d gating dimensions are at %s, and the lowest-scoring "
         "gate, %s, sits at level %d."
-        % (COUNTS["N_GATES_AT_L4"], n_gate, DISPLAY[WORST_GATE],
+        % (COUNTS["N_GATES_AT_BAR"], n_gate, BAR_LABEL, DISPLAY[WORST_GATE],
            SCORES[WORST_GATE]["level"]))
     stats = "".join([
-        num("%d of %d" % (COUNTS["N_GATES_AT_L4"], n_gate), "gates at L4", "alarm"),
+        num("%d of %d" % (COUNTS["N_GATES_AT_BAR"], n_gate),
+            "gates at " + BAR_LABEL, "alarm"),
         num(COUNTS["N_BELOW_L3"], "dimensions below L3"),
         num(len(FINDINGS), "findings"),
         num(COUNTS["N_CRITICAL"], "Critical", "alarm"),
@@ -601,7 +621,7 @@ def s_flow():
 def s_radar():
     """Measured against required, all 23 dimensions in one shape."""
     below = sum(1 for d in SCORES
-                if SCORES[d]["level"] < (SCORES[d].get("target_level") or 4))
+                if not AT_BAR[d])
     at = len(SCORES) - below
     body = (
         '<div class="radarwrap">%s'
@@ -616,7 +636,7 @@ def s_radar():
         '<p class="small">%s</p>'
         '<p class="tiny">%s</p>'
         '</div></div>'
-        % (diagrams.radar(SCORES, DISPLAY, set(GATE_DIMS)),
+        % (diagrams.radar(SCORES, DISPLAY, set(GATE_DIMS), TARGET, BAR),
            deck_text.RADAR_SHAPE % len(SCORES),
            deck_text.RADAR_SPLIT % (at, below), deck_text.RADAR_HINT))
     return ("Position", "Measured against required", body,
@@ -631,7 +651,7 @@ def s_gates():
     tiles = []
     for i, d in enumerate(GATE_DIMS):
         s = SCORES[d]
-        at_bar = s["level"] >= s["target_level"]
+        at_bar = AT_BAR[d]
         tiles.append(
             '<div class="gt %s" style="--d:%.2fs">'
             '<div class="gnum">GATE &middot; DIMENSION %d</div>'
@@ -642,25 +662,28 @@ def s_gates():
             '<div class="gfoot">%s<span class="pill">%d finding%s</span></div>'
             '</div>'
             % ("pass" if at_bar else "fail", 0.09 * i, d, E(DISPLAY[d]),
-               s["level"], s["target_level"],
-               "AT L4" if at_bar else "NOT AT L4",
+               s["level"], TARGET[d],
+               ("AT L%d" % TARGET[d]) if at_bar
+               else outcomes.label(GATE_STATE[d]).upper(),
                conf_pill(s["confidence"]), len(dim_findings(d)),
                "" if len(dim_findings(d)) == 1 else "s"))
-    at = COUNTS["N_GATES_AT_L4"]
+    at = COUNTS["N_GATES_AT_BAR"]
     n_met = at
     n_prov = sum(1 for d in GATE_DIMS if SCORES[d]["confidence"] == "Plausible")
     return ("Position", "The %s gates" % w(len(GATE_DIMS)), (
         '<div class="row" style="gap:2.2rem;margin-bottom:.4rem">%s</div>'
         '<div class="gates">%s</div>'
-        '<p class="small">%s All %s must reach L4 before go-live regardless of '
+        '<p class="small">%s All %s must reach %s before go-live regardless of '
         'how the other %d dimensions score.</p>'
-        % ("".join([num("%d of %d" % (at, len(GATE_DIMS)), "at L4", "alarm"),
+        % ("".join([num("%d of %d" % (at, len(GATE_DIMS)),
+                        "at " + BAR_LABEL, "alarm"),
                     num(len(GATE_DIMS) - at, "below the bar"),
                     num(COUNTS["N_GATE_FINDINGS"], "findings on gates"),
                     num(n_prov, "provisional, access not granted")]),
-           "".join(tiles), E(GATE_DEF), w(len(GATE_DIMS)),
+           "".join(tiles), E(GATE_DEF), w(len(GATE_DIMS)), BAR_LABEL,
            len(SCORES) - len(GATE_DIMS))),
-        {"eyebrow": "Pass / fail against L4", "sub": "The go-live gate strip",
+        {"eyebrow": "Pass / fail against " + BAR_LABEL,
+         "sub": "The go-live gate strip",
          "lede":
              "%s of the %s dimensions are gates. A gate is not simply an "
              "important dimension - it is one where a failure is either "
@@ -685,7 +708,7 @@ def s_scorecard():
         rows = []
         for d in CLUSTER_DIMS[c]:
             s = SCORES[d]
-            lv, tg = s["level"], s["target_level"]
+            lv, tg = s["level"], TARGET[d]
             gap = max(0, tg - lv)
             fcount = len(dim_findings(d))
             meta = gate_badge(s["gate"]) + conf_pill(s["confidence"])
@@ -917,7 +940,10 @@ def s_impact():
     for f in FINDINGS.values():
         k = DISCIPLINE[int(f["finding_id"])]
         dcount[k] = dcount.get(k, 0) + 1
-    dtop = max(dcount.values()) or 1
+    # default=1, because a run with no findings is a result, not a crash. An
+    # empty max() took the whole build down on exactly the outcome this
+    # instrument most needs to be able to report: we looked and found nothing.
+    dtop = max(dcount.values(), default=1) or 1
     dbars = "".join(
         '<div class="dbar"><div class="dl">%s</div>'
         '<div class="dt"><i style="width:%s"></i></div>'
@@ -958,13 +984,13 @@ def s_cluster(c):
     rows = []
     for d in CLUSTER_DIMS[c]:
         s = SCORES[d]
-        gap = max(0, s["target_level"] - s["level"])
+        gap = max(0, TARGET[d] - s["level"])
         rows.append(
             '<tr class="%s"><td><b>%d</b></td><td>%s</td>'
             '<td class="n">L%d</td><td class="n">L%d</td><td class="n">%s</td>'
             '<td>%s</td><td>%s</td><td class="n">%d</td></tr>'
             % ("hi" if d == cluster_bottleneck_dim(c) else "", d, E(DISPLAY[d]),
-               s["level"], s["target_level"],
+               s["level"], TARGET[d],
                "\u2014" if gap == 0 else "+%d" % gap,
                "Gate" if s["gate"] else "\u2014", conf_pill(s["confidence"]),
                len(dim_findings(d))))
@@ -1006,7 +1032,7 @@ def s_cluster(c):
     n_gate = sum(1 for d in CLUSTER_DIMS[c] if SCORES[d]["gate"])
     n_dim = len(CLUSTER_DIMS[c])
     n_under = sum(1 for d in CLUSTER_DIMS[c]
-                  if SCORES[d]["level"] < SCORES[d]["target_level"])
+                  if not AT_BAR[d])
     n_find = sum(1 for f in FINDINGS.values()
                  if f["dimension_id"] in CLUSTER_DIMS[c])
     # "0 of its 4 dimensions are gates" and "1 of its 5 dimensions are gates"
@@ -1094,7 +1120,7 @@ def s_register():
                E(str(f["finding_id"])), E(f["title"]), meta, E(ACTION[fid]),
                E(f["description"]), E(f["note"]), E(VENDOR),
                E(f["recommendation"]),
-               E(ACTION[fid]), d, s["target_level"], E(gen.actions.OWNER_LABEL),
+               E(ACTION[fid]), d, TARGET[d], E(gen.actions.OWNER_LABEL),
                E(s["confidence"])))
 
     sev_chips = "".join(
@@ -1160,7 +1186,7 @@ def s_plan(before):
             '<div class="pt">%s%s<span class="pill">%s</span></div></div>'
             % (min(0.6, 0.02 * i), i, E(ACTION[int(f["finding_id"])]), d,
                E(DISPLAY[d]), E(str(f["finding_id"])),
-               SCORES[d]["target_level"], E(SCORES[d]["confidence"]),
+               TARGET[d], E(SCORES[d]["confidence"]),
                sev_pill(f["severity"]), gate_badge(f["gate"]),
                E(f["complexity"])))
     if before:
@@ -1276,7 +1302,7 @@ def s_confidence():
         rows.append(
             '<tr><td><b>%d</b></td><td>%s</td><td class="n">L%d</td>'
             '<td class="n">L%d</td><td>%s</td><td>%s</td></tr>'
-            % (d, E(DISPLAY[d]), s["level"], s["target_level"],
+            % (d, E(DISPLAY[d]), s["level"], TARGET[d],
                "Gate" if s["gate"] else "\u2014", conf_pill(s["confidence"])))
     limits = "".join(
         '<div class="panel"><h4>%s</h4><p class="small">%s</p></div>'

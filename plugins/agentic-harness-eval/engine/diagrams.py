@@ -58,23 +58,28 @@ def _poly(n, levels):
     return " ".join("%.1f,%.1f" % _pt(i, n, lv) for i, lv in enumerate(levels))
 
 
-def radar(scores, display, gate_dims):
+def radar(scores, display, gate_dims, targets, bar):
     """A 23-spoke maturity radar: what was measured against what is required.
 
     The shape is the argument. A solid form well inside a dashed one, all the
     way round, is what 'stated but not enforced' looks like when you draw it,
     and it makes the point faster than the scorecard does.
+
+    `targets` and `bar` are passed in. They used to be `target_level or 4` and
+    a literal `4` -- a second and third definition of the bar, hiding in a
+    drawing routine where nobody would look for one, ready to disagree with the
+    scorecard the moment an engagement profile moved it.
     """
     dims = sorted(scores)
     n = len(dims)
     now = [scores[d]["level"] for d in dims]
-    need = [scores[d].get("target_level") or 4 for d in dims]
+    need = [targets[d] for d in dims]
 
-    # rings, with the level-4 ring drawn as the bar because that is the one
-    # that decides readiness
+    # rings, with the bar ring drawn heavier because that is the one that
+    # decides readiness
     rings = []
     for lv in range(1, RINGS + 1):
-        cls = "rdr-ring" + (" bar" if lv == 4 else "")
+        cls = "rdr-ring" + (" bar" if lv == bar else "")
         rings.append('<polygon class="%s" points="%s"/>'
                      % (cls, _poly(n, [lv] * n)))
         rings.append('<text class="rdr-rlab" x="%.1f" y="%.1f">L%d</text>'

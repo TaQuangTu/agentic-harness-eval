@@ -1,0 +1,33 @@
+{
+  "as_of": "2026-09-30",
+  "verification": "unverified",
+  "source_refs": [
+    "PDX Agentic Harness v-next build brief, section 18.3"
+  ],
+  "note": "This file holds the lifecycle RULE and deliberately holds almost no dates. Model retirement schedules move monthly and are published per vendor; a list of them transcribed once and never owned is worse than no list, because it reads as though somebody checked. The dates go in when HD-12 names an owner. Until then verification is 'unverified' and the consistency gate says so in the report's limitations rather than the engine pretending.",
+  "rules": {
+    "pinning": {
+      "statement": "A solution that does not pin a model version has no repeatable behaviour, and no evaluation result about it survives the next silent upgrade.",
+      "scored_in": "Model and version management",
+      "why": "This is the single most common finding, and the one clients most often dispute, because pointing at 'latest' feels like staying current rather than like having no control over what runs tomorrow."
+    },
+    "retirement_awareness": {
+      "statement": "Ask who is told when a pinned model is scheduled for retirement, and what happens then. An unanswered question here is L1 regardless of how good the pinning is.",
+      "why": "A pinned model with no retirement watch is a deadline nobody owns."
+    },
+    "revalidation_on_change": {
+      "statement": "Any model, prompt, tool, MCP server or skill change invalidates adversarial evidence supporting L4 or L5. See evidence_grades.json freshness.",
+      "why": "Point-in-time assurance on a probabilistic system is assurance about the system as it was configured that day."
+    }
+  },
+  "retirements": {
+    "note": "Populate per vendor from the vendor's own published lifecycle page, with the URL in source_refs and this file's as_of moved. Empty is honest; stale is not.",
+    "entries": []
+  },
+  "owner": {
+    "named": false,
+    "blocked_on": "HD-12",
+    "review_cadence_days": 90,
+    "why": "refdata.py warns on this file at 183 days because platform facts move faster than standards do. With no owner it starts failing its own check inside two quarters."
+  }
+}

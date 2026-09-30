@@ -11,7 +11,9 @@ the deck and the Word report cannot disagree with each other.
 import json
 import os
 
+import canvas
 import config
+import outcomes
 
 import actions
 import brand
@@ -22,19 +24,33 @@ RUN = json.load(open(config.RUN_FILE, encoding="utf-8"))
 SCORES = {int(k): v for k, v in RUN["scores"].items()}
 FINDINGS = {int(k): v for k, v in RUN["findings"].items()}
 
-CLUSTERS = ["foundation", "governance", "delivery", "outcomes"]
-CLUSTER_LABEL = {
-    "foundation": "Foundation",
-    "governance": "Governance",
-    "delivery": "Delivery",
-    "outcomes": "Outcomes",
-}
-CLUSTER_DIMS = {
-    "foundation": [1, 2, 3, 4],
-    "governance": [5, 6, 7, 8, 9],
-    "delivery": [10, 11, 12, 13, 14, 15, 16, 17, 18],
-    "outcomes": [19, 20, 21, 22, 23],
-}
+
+def target(dim_id):
+    """The bar for this dimension on this engagement. One definition, imported.
+
+    Read this rather than `SCORES[d]["target_level"]`: the recorded value is
+    the canvas default frozen at the moment the score was written, and an
+    engagement profile added afterwards would not be in it.
+    """
+    return canvas.target_level(dim_id, RUN)
+
+
+def at_bar(dim_id):
+    return canvas.at_bar(SCORES[dim_id], dim_id, RUN)
+
+
+def gate_state(dim_id):
+    return outcomes.gate_state(SCORES[dim_id], dim_id, at_bar(dim_id))
+
+
+CLUSTERS = list(canvas.CLUSTER_KEYS)
+# Short label for a table cell. The canvas's own label for `outcomes` is
+# "Outcomes & Learning", which is the right name for the cluster and the wrong
+# width for a column, so the report shortens the first word. Derived from the
+# canvas rather than transcribed, so a renamed cluster cannot go unnoticed here.
+CLUSTER_LABEL = {c["key"]: c["label"].split(" & ")[0]
+                 for c in canvas.CANVAS["clusters"]}
+CLUSTER_DIMS = {k: list(v) for k, v in canvas.CLUSTER_DIMS.items()}
 # Report display names follow the template's wording, not the canvas ids.
 DISPLAY = {
     1: "Purpose & Value",
@@ -136,7 +152,7 @@ def dimension_scores_table():
             s = SCORES[d]
             out.append(row([
                 str(d), CLUSTER_LABEL[cluster], DISPLAY[d],
-                level_cell(d), "L%d" % s["target_level"], gate_cell(d),
+                level_cell(d), "L%d" % target(d), gate_cell(d),
                 mode_cell(d), s["confidence"], str(dim_finding_count(d)),
             ]))
     return "\n".join(out)
@@ -148,9 +164,8 @@ def levels_table(cluster):
         row(["---"] * 6),
     ]
     for d in CLUSTER_DIMS[cluster]:
-        s = SCORES[d]
         out.append(row([
-            DISPLAY[d], level_cell(d), "L%d" % s["target_level"],
+            DISPLAY[d], level_cell(d), "L%d" % target(d),
             gate_cell(d), mode_cell(d), str(dim_finding_count(d)),
         ]))
     return "\n".join(out)
@@ -229,7 +244,7 @@ def action_table(before_go_live):
         out.append(row([
             str(i), "F-%s" % f["finding_id"],
             ACTION[int(f["finding_id"])], DISPLAY[d], f["severity"],
-            "L%d" % SCORES[d]["target_level"], f["complexity"],
+            "L%d" % target(d), f["complexity"],
             DISCIPLINE[int(f["finding_id"])],
             actions.OWNER_CELL,
         ]))
@@ -284,6 +299,7 @@ def counts():
     for f in FINDINGS.values():
         sev[f["severity"]] = sev.get(f["severity"], 0) + 1
     before = action_rows(True)
+    gate_counts = outcomes.summary(SCORES, at_bar)
     c = {
         "N_FINDINGS": len(FINDINGS),
         "N_BEFORE": len(before),
@@ -302,13 +318,28 @@ def counts():
         "N_LOW": sev.get("Low", 0),
         # A dimension with no level is counted in neither direction. It is not at
         # the bar and it is not below the floor -- nobody looked.
-        "N_GATES_AT_L4": sum(
-            1 for s in SCORES.values()
-            if s["gate"] and s["level"] is not None and s["level"] >= 4),
+        #
+        # This used to be `level >= 4` here and `level >= target_level` in the
+        # deck. The two agree while every gate's target is 4, so the
+        # disagreement was latent, which is worse than a live one: the headline
+        # count and the gate tiles would have silently parted company the first
+        # time a profile moved a bar. Both now call canvas.at_bar.
+        "N_GATES_AT_BAR": sum(1 for d in canvas.GATE_IDS if at_bar(d)),
         "N_BELOW_L3": sum(
             1 for s in SCORES.values()
-            if s["level"] is not None and s["level"] < 3),
+            if s["level"] is not None and s["level"] < canvas.HARD_FLOOR),
         "N_NOT_ASSESSED": sum(1 for s in SCORES.values() if s["level"] is None),
+        "GATE_BAR": canvas.bar_label(RUN),
+        "N_GATES": canvas.N_GATES,
+        "N_DIMENSIONS": canvas.N_DIMENSIONS,
+        # The five gate outcome states. A gate nobody could assess is not a
+        # gate that failed, and until these existed the report could not say so
+        # in a number.
+        "N_GATE_PASS": gate_counts["PASS"],
+        "N_GATE_FAIL_CONFIRMED": gate_counts["FAIL_CONFIRMED"],
+        "N_GATE_NOT_DEMONSTRATED": gate_counts["FAIL_NOT_DEMONSTRATED"],
+        "N_GATE_CNA": gate_counts["CNA"],
+        "N_GATE_NA": gate_counts["NA"],
         "N_START_HERE": N_START,
         "N_LOW_EFFORT": sum(
             1 for f in FINDINGS.values() if f["complexity"] == "Low"),

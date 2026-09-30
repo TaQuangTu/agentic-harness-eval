@@ -32,8 +32,31 @@ modules the engine imports by name — there is no plugin registry to update.
 Nothing else is engagement-specific. If you find yourself wanting to edit
 `engine/`, the value probably belongs in `brand.py` or `deck_text.py`.
 
+## The run record that ships with this pack
+
+`run.json` here is a **smoke run**, not an engagement. Every string in it is the
+literal word `PLACEHOLDER`, so an unreplaced one reads as an unfilled field and
+never as a judgement somebody made. It exists because a pack that cannot build
+is a pack that silently rots — the same reason `engine/contract.py` exists.
+
+Regenerate it rather than editing it:
+
+```
+uv run --with "mcp>=1.2.0,<2" python server/make_template_run.py
+```
+
+It is written through the server's own `_record_score` and `_record_finding`, so
+the smoke record's shape is wrong only if the server is. Its levels and grades
+are chosen to exercise every gate outcome state — at the bar, below it on
+observed evidence, below it on documentation only — rather than to look healthy.
+A smoke run where everything passes tests the happy path, and the happy path is
+not where this instrument breaks.
+
 ## Fill order
 
+0. **Delete the smoke run.** `run.json` here and the `PLACEHOLDER` entries in
+   `actions.py` exist so a clean checkout builds. They are a pair; delete them
+   together.
 1. **`brand.py`** — five minutes, and the build will not run without it.
 2. **The run record** — findings, dimension scores, clusters. Everything
    downstream counts from this.

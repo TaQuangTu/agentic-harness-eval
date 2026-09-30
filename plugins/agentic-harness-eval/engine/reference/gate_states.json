@@ -1,0 +1,80 @@
+{
+  "as_of": "2026-09-30",
+  "verification": "verified",
+  "source_refs": [
+    "PDX Agentic Harness v-next build brief, section 8.1",
+    "ISA 705 (Revised) -- modifications to the opinion, on the distinction between a misstatement and an inability to obtain evidence"
+  ],
+  "note": "A gate had two states, pass and fail, and so a gate nobody could assess printed as a gate that had been assessed and failed. Those are different claims about the world and only one of them is defensible. These five states separate them.",
+  "states": {
+    "PASS": {
+      "label": "Pass",
+      "definition": "The dimension is at or above its bar, on evidence of the grade its level requires.",
+      "counts_as_failure": false,
+      "counts_as_assessed": true,
+      "blocks_ready": false
+    },
+    "FAIL_CONFIRMED": {
+      "label": "Confirmed fail",
+      "definition": "The assessor observed or tested the control and it is deficient. Requires E3 or E4 evidence per EG-5.",
+      "counts_as_failure": true,
+      "counts_as_assessed": true,
+      "blocks_ready": true
+    },
+    "FAIL_NOT_DEMONSTRATED": {
+      "label": "Not demonstrated",
+      "definition": "The bar was not evidenced to the required grade. The control may well be present and working. What is established is that it was not shown.",
+      "counts_as_failure": false,
+      "counts_as_assessed": true,
+      "blocks_ready": true,
+      "wording_rule": "not_demonstrated"
+    },
+    "CNA": {
+      "label": "Could not assess",
+      "definition": "Assessment was prevented -- access, scope, authority or time. Carries a reason code, and a gate in this state is never scored.",
+      "counts_as_failure": false,
+      "counts_as_assessed": false,
+      "blocks_ready": true,
+      "requires": ["reason_code"],
+      "wording_rule": "not_demonstrated"
+    },
+    "NA": {
+      "label": "Not applicable",
+      "definition": "The gate does not apply to this solution, on a stated and recorded basis.",
+      "counts_as_failure": false,
+      "counts_as_assessed": false,
+      "blocks_ready": false,
+      "requires": ["basis"]
+    }
+  },
+  "cna_reason_codes": [
+    "access_not_granted",
+    "artefact_not_provided",
+    "probe_authority_withheld",
+    "out_of_scope",
+    "environment_unavailable",
+    "insufficient_time",
+    "third_party_controlled"
+  ],
+  "binding_rules": [
+    {
+      "id": "GS-1",
+      "rule": "not_demonstrated_is_not_failure",
+      "statement": "FAIL_NOT_DEMONSTRATED must never be counted, coloured, worded or totalled as a confirmed failure.",
+      "why": "The instrument's credibility rests on the client being able to tell what we found from what we could not see. Collapsing the two makes every finding negotiable, because the one finding the client can disprove discredits the rest."
+    },
+    {
+      "id": "GS-2",
+      "rule": "blocking_is_not_failure",
+      "statement": "CNA and FAIL_NOT_DEMONSTRATED block Ready without being failures. A solution with unassessed gates is Incomplete -- not assessable, not Not ready.",
+      "why": "Blocking and failing are separate properties. The verdict ladder already carries a form for the first; using the second for it is a false statement about the solution."
+    },
+    {
+      "id": "GS-3",
+      "rule": "state_on_commencement",
+      "statement": "Where a gate's bar is set by an obligation that has not commenced, record the state today and state_on_commencement with the commencement date.",
+      "why": "A gate that passes now and fails in March is not a pass, and a client told only the first number will plan as though it were.",
+      "optional": true
+    }
+  ]
+}

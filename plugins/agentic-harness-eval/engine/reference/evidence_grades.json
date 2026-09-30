@@ -1,0 +1,88 @@
+{
+  "as_of": "2026-09-30",
+  "verification": "verified",
+  "source_refs": [
+    "PDX Agentic Harness v-next build brief, section 10.2",
+    "IAASB ISA 500 (Revised) exposure draft -- information used as audit evidence",
+    "ICD 203 -- analytic standards, distinguishing information from judgement"
+  ],
+  "note": "A level records how good a solution is. A grade records how well we know it. The canvas had the first and not the second, so a dimension scored from a design document and one scored from a test the assessor ran printed the same number. These grades are the second axis.",
+  "grades": {
+    "E0": {
+      "name": "None",
+      "definition": "Searched, per a defined search, and found nothing. Not the same as could-not-assess, which is not graded at all and takes a reason code instead.",
+      "example": "No allowlist found anywhere in the tool layer."
+    },
+    "E1": {
+      "name": "Asserted",
+      "definition": "Interview or management representation only. Somebody told us.",
+      "example": "\"We rotate keys monthly.\""
+    },
+    "E2": {
+      "name": "Documented",
+      "definition": "A client document describes the control. No artefact corroborates it.",
+      "example": "A design document says human review happens on declines."
+    },
+    "E3": {
+      "name": "Observed",
+      "definition": "The assessor inspected the primary artefact at a pinned version: code, configuration, infrastructure-as-code, or operating logs and telemetry.",
+      "example": "tools.py lines 88-104 at commit a1b2c3 shows no allowlist."
+    },
+    "E4": {
+      "name": "Tested",
+      "definition": "The assessor ran something and captured the result, or reviewed the raw results of a recent independent tester.",
+      "example": "A cross-tenant read completed during an authorisation probe."
+    }
+  },
+  "binding_rules": [
+    {
+      "id": "EG-1",
+      "rule": "assertion_or_document_caps_at_L2",
+      "statement": "A criterion whose best evidence is E1 or E2 cannot score above L2.",
+      "why": "L2 on our ladder is 'Stated' -- a rule, which is a hope. Evidence that consists of someone stating the rule is evidence of exactly L2 and of nothing above it."
+    },
+    {
+      "id": "EG-2",
+      "rule": "L3_needs_E3",
+      "statement": "L3 requires at least one E3 item.",
+      "why": "L3 is 'Human enforced ... and the check is recorded'. A recorded check that nobody looked at is a claim, not a record."
+    },
+    {
+      "id": "EG-3",
+      "rule": "L4_needs_E4",
+      "statement": "L4 requires at least one E4 item.",
+      "why": "L4 is 'it fails closed, it is tested'. Awarding it without anyone having tested it is the single most damaging thing this instrument could do, because L4 is the go-live bar."
+    },
+    {
+      "id": "EG-4",
+      "rule": "gate_never_passes_on_assertion",
+      "statement": "A gate dimension cannot reach its bar on E1 or E2 evidence alone.",
+      "why": "A gate is a dimension where being wrong is unrecoverable or undetectable. Passing one on somebody's word inverts the reason it is a gate."
+    },
+    {
+      "id": "EG-5",
+      "rule": "confirmed_deficient_needs_E3",
+      "statement": "Saying a control is confirmed deficient requires E3 or E4.",
+      "why": "The symmetric rule, and the one an assessor is likelier to break. We confirmed this is broken and we could not confirm this is safe are different claims, and only the first may be written in the language of failure."
+    }
+  ],
+  "freshness": {
+    "adversarial_evidence_max_age_days": 90,
+    "applies_to": "L4 and L5 on security and runtime-control dimensions",
+    "restated": "Adversarial evidence supporting L4 or L5 must be no older than 90 days at report_date, and must be re-run after any material change -- a new tool, model, MCP server or skill.",
+    "why": "Point-in-time assurance on a probabilistic system ages faster than on a deterministic one. A penetration test that predates the current model is evidence about a system that no longer exists.",
+    "status": "inferred -- brief HD-7, approve as a starting value"
+  },
+  "repository_ceiling": {
+    "max_grade": "E3",
+    "statement": "Evidence read from a repository can never be graded E4.",
+    "why": "A continuous-integration job in a configuration file proves the job is configured. It does not prove it ran, that it ran on this commit, or that anyone acted on its result. The distinction between configured and enforced is the whole of the gap between L3 and L4, so a repository read has a hard ceiling of L3 on any control dimension and the instrument must say so rather than imply otherwise."
+  },
+  "provenance_values": [
+    "client_authored",
+    "system_generated",
+    "third_party",
+    "assessor_generated",
+    "ai_generated_suspected"
+  ]
+}

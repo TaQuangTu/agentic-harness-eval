@@ -31,6 +31,27 @@ reusable across teams and apps, not tied to any one audit.
   requirement. It reports every missing name at once instead of one
   `AttributeError` per build, and `verify.py` holds `content-template` to the
   same contract — the pack nobody builds is the one that silently rots.
+- `engine/canvas.py` — the canvas as the engine sees it, and the only place that
+  answers "what level does this dimension have to reach". The bar used to be
+  defined three times over: a literal `4` in the report's gate count, a
+  `target_level` read in the deck, and a `.get("target_level") or 4` in the
+  radar. They agreed only because every gate happens to target L4 today, so the
+  first engagement profile that moved a bar would have split the headline count
+  from the tiles beneath it. `target_level()` and `at_bar()` now answer for
+  everyone, the MCP server included.
+- `engine/outcomes.py` — the five gate outcome states and the evidence-grade
+  rules, derived rather than stored, so a state cannot drift from the level that
+  produced it. It is what keeps "could not assess" from rendering as "failed",
+  and what stops a level being awarded above the grade of the evidence behind
+  it.
+- `engine/reference/` + `engine/refdata.py` — the dated reference data the
+  instrument reasons against: gate states, autonomy classes, evidence grades,
+  wording rules, sweep vocabulary. Every file carries `as_of`, `source_refs` and
+  a `verification` status and the loader refuses one that does not, because
+  reference data with no date on it is an assertion wearing a schema.
+- `engine/gen_canvas_docs.py` — regenerates the canvas tables in the docs from
+  `server/canvas.json`, so the prose describing the instrument cannot disagree
+  with the instrument.
 - `content-template/` — the per-engagement content pack. Copy it, rename it,
   fill it in; the engine imports it by module name off `sys.path`.
 - `server/server.py` + `server/canvas.json` — an MCP server (stdio, Python,

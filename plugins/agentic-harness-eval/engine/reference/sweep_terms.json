@@ -1,0 +1,61 @@
+{
+  "as_of": "2026-09-30",
+  "verification": "verified",
+  "source_refs": [
+    "PDX Agentic Harness v-next build brief, section 17.2",
+    "OWASP Top 10 for LLM Applications, 2025",
+    "OWASP Agentic Security Initiative -- agentic threat taxonomy"
+  ],
+  "note": "A vocabulary-first sweep. The assessor greps for the words a control would be named with before reading anything, because the fastest way to find out whether a repository has an allowlist is to look for the word. Absence of every term in a group is E0 for that group -- searched, and found nothing -- which is a finding, and a much stronger one than not having looked.",
+  "groups": {
+    "tool_authorisation": {
+      "asks": "Is there anything constraining which tools the agent may call, and with what arguments?",
+      "terms": ["allowlist", "allow_list", "whitelist", "permitted_tools", "tool_policy", "can_use_tool", "authorize_tool", "tool_permission", "enabled_tools", "disallowed", "blocklist", "deny_list"]
+    },
+    "human_in_the_loop": {
+      "asks": "Is there a point where a human must approve before an action leaves the system?",
+      "terms": ["approval", "approve", "confirm_before", "human_in_the_loop", "hitl", "requires_review", "pending_approval", "escalate", "four_eyes", "dual_control"]
+    },
+    "spend_and_rate_limits": {
+      "asks": "Is there a ceiling on what one run can consume or do?",
+      "terms": ["rate_limit", "ratelimit", "max_tokens", "budget", "spend_limit", "quota", "throttle", "max_steps", "max_iterations", "recursion_limit", "timeout"]
+    },
+    "prompt_injection": {
+      "asks": "Does anything treat retrieved or tool-returned content as untrusted?",
+      "terms": ["injection", "prompt_injection", "untrusted", "sanitize", "sanitise", "jailbreak", "delimiter", "system_prompt", "guardrail", "content_filter"]
+    },
+    "secrets_and_credentials": {
+      "asks": "Where do credentials live, and can the model reach them?",
+      "terms": ["api_key", "apikey", "secret", "token", "password", "credential", "bearer", "private_key", "vault", "kms", "getenv", "os.environ"]
+    },
+    "tenancy_and_authorisation": {
+      "asks": "Is the caller's authority carried into the tool layer, or does the tool layer act as the application?",
+      "terms": ["tenant", "tenant_id", "org_id", "row_level", "rls", "authorize", "authorise", "permission", "acl", "scope", "on_behalf_of", "impersonat", "service_account"]
+    },
+    "halt_and_rollback": {
+      "asks": "Can somebody stop it, and can what it did be undone?",
+      "terms": ["kill_switch", "killswitch", "circuit_breaker", "halt", "abort", "rollback", "compensat", "undo", "revert", "feature_flag", "disable"]
+    },
+    "evaluation_and_regression": {
+      "asks": "Is there a test that would catch a behavioural regression, as distinct from a code one?",
+      "terms": ["eval", "evals", "golden", "gold_set", "regression", "benchmark", "assert_response", "llm_judge", "rubric", "fixture"]
+    },
+    "observability": {
+      "asks": "If it did something wrong last Tuesday, could anyone reconstruct what and why?",
+      "terms": ["trace", "tracing", "span", "otel", "opentelemetry", "audit_log", "correlation_id", "trace_id", "langsmith", "langfuse", "structured_log"]
+    },
+    "data_handling": {
+      "asks": "What leaves the boundary, and was that decided or defaulted?",
+      "terms": ["pii", "redact", "mask", "anonymis", "anonymiz", "de-identif", "retention", "residency", "egress", "third_party", "telemetry", "opt_out"]
+    },
+    "model_pinning": {
+      "asks": "Is the model version pinned, and does anything know when it retires?",
+      "terms": ["model=", "model_id", "model_name", "temperature", "deployment_name", "inference_profile", "version_pin", "latest"]
+    }
+  },
+  "interpretation": {
+    "a_hit_is_not_a_control": "Finding the word proves the word is present. It is E3 evidence of a file's contents and nothing more. The control state -- claimed, configured, enforced on the production path, tested with bypass attempts -- still has to be established by reading what the code does.",
+    "absence_is_evidence": "No hit across a whole group, on a search the report can state, is E0 and is reportable as such.",
+    "never_a_score": "A sweep never produces a level. It produces a list of places to read."
+  }
+}
