@@ -819,6 +819,22 @@ def main():
           "that were confirmed deficient"
           % (_softfail, outcomes.label("FAIL_NOT_DEMONSTRATED"), _hardfail))
 
+    # VC-G7. A waiver has to be able to go stale. "Does not apply" and "could
+    # not assess" are the two claims in the instrument that remove a dimension
+    # from the verdict, which makes them the two worth re-reading -- and until
+    # they were bound to the engagement facts they rest on, a basis was free
+    # text tied to nothing and survived the change that falsified it. Bound
+    # over what the system does (NA) or what access we had (CNA), so a profile
+    # edit re-activates exactly the waivers it invalidates and no others.
+    _profile = gen.RUN.get("engagement_profile")
+    _stale_waivers = [w for w in
+                      (outcomes.waiver_staleness(s, _profile)
+                       for s in gen.SCORES.values()) if w]
+    check("every waived dimension is bound to the engagement it was waived for",
+          not _stale_waivers,
+          "%d waiver(s) no longer hold. %s"
+          % (len(_stale_waivers), " ".join(_stale_waivers[:3])))
+
     # -------------------------------------------------------- discipline ---
     # A backlog is unplannable until you know which skill set each item needs,
     # so full coverage is gated the same way ACTION is. The second check is

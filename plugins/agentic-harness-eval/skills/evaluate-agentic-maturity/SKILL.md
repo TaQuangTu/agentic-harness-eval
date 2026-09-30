@@ -202,6 +202,15 @@ examined is indistinguishable downstream from a level that was observed -- it
 enters the cluster average, the gate test and the verdict as a fact. Say what
 is missing in `note` instead, and raise the finding against the engagement.
 
+A Not assessed dimension also needs one of two things, and they are different
+claims: a `cna_reason` (we could not assess it) or a `not_applicable_basis` (it
+does not apply). **Either one requires the engagement profile to be set first,
+and `record_score` refuses it otherwise.** A waiver is bound to the facts it
+rests on -- NA to what the system does, CNA to the access we were given -- and
+re-activates when those change, so that "sandboxing does not apply, the agent
+only reads" cannot outlive the sprint that gave the agent a shell. A waiver
+bound to nothing is one nobody ever has to defend twice.
+
 Everything downstream follows from that. Cluster averages are taken over the
 dimensions actually assessed and carry the count they are over, since "3.2 over
 five of five" and "3.2 over two of five" are not the same claim. An unassessed

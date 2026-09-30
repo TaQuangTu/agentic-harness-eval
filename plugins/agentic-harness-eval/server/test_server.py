@@ -34,6 +34,19 @@ class Base(unittest.TestCase):
             p.unlink()
         server._start_run(self.run_id, app_name="Test Subject")
 
+    def profile(self, **kw):
+        """Step 0 of the real flow: what this is, and what access we had.
+
+        Tests that waive a dimension have to call this, because a waiver is
+        bound to the engagement facts it rests on and there is nothing to bind
+        it to until they are recorded.
+        """
+        kw.setdefault("autonomy_class_observed", "A2_advise")
+        kw.setdefault("agency_scope", "S1")
+        kw.setdefault("access_tier", "grey_box")
+        kw.setdefault("basis", "PLACEHOLDER statement of work")
+        return server._set_engagement_profile(self.run_id, **kw)
+
     def score_all(self, level=4, **kw):
         """Every dimension Assessed at one level. The all-clear baseline."""
         for dim in server.CANVAS["dimensions"]:
@@ -58,6 +71,7 @@ class TestAssessmentMode(Base):
         self.assertEqual(by_id[2]["assessment_mode"], "Advisory")
 
     def test_every_canvas_mode_is_accepted(self):
+        self.profile()
         for mode in server.VALID_MODES:
             kw = ({} if mode in server.LEVELLESS_MODES
                   else {"level": 3, "confidence": "Plausible"})
@@ -105,6 +119,7 @@ class TestAssessmentMode(Base):
             server._record_score(self.run_id, 1, level=3)
 
     def test_levelless_modes_default_their_confidence(self):
+        self.profile()
         entry = server._record_score(self.run_id, 1,
                                      assessment_mode="Not assessed",
                                      cna_reason="out_of_scope")
@@ -133,6 +148,7 @@ class TestVerdict(Base):
         # The defect this change exists for. Before it, a gate nobody could
         # examine fell through to "Not ready - remediable" -- a gap in the
         # engagement published as a defect in the client's solution.
+        self.profile()
         self.score_all(level=4)
         blind = self.gate_ids()[0]
         server._record_score(self.run_id, blind,
@@ -170,6 +186,7 @@ class TestVerdict(Base):
                          "Incomplete - not assessable")
 
     def test_every_verdict_the_server_can_return_is_a_canvas_form(self):
+        self.profile()
         forms = set(server.CANVAS["verdicts"])
         seen = set()
         for level in (1, 3, 4):
@@ -217,6 +234,7 @@ class TestCoverage(Base):
 class TestMarkdownExport(Base):
 
     def test_the_export_names_the_blocked_gates_rather_than_failing_them(self):
+        self.profile()
         self.score_all(level=4)
         blind = sorted(server.GATE_IDS)[0]
         server._record_score(self.run_id, blind,
@@ -365,6 +383,7 @@ class TestGateStates(Base):
         self.assertEqual(out["gate_state_counts"]["FAIL_NOT_DEMONSTRATED"], 1)
 
     def test_an_unassessed_gate_is_cna(self):
+        self.profile()
         self.score_all(level=4)
         server._record_score(self.run_id, self.gate(),
                              assessment_mode="Not assessed",
@@ -372,6 +391,7 @@ class TestGateStates(Base):
         self.assertEqual(self.state(self.gate()), "CNA")
 
     def test_a_gate_ruled_out_is_na(self):
+        self.profile()
         self.score_all(level=4)
         server._record_score(self.run_id, self.gate(),
                              assessment_mode="Not assessed",
@@ -567,6 +587,112 @@ class TestCanvasIntegrity(unittest.TestCase):
 
     def test_levelless_modes_are_a_subset_of_the_canvas_enum(self):
         self.assertTrue(server.LEVELLESS_MODES <= server.VALID_MODES)
+
+
+class TestWaiverBinding(Base):
+    """A waiver has to be able to go stale.
+
+    `NA` and `CNA` are the two claims that remove a dimension from the verdict,
+    which makes them the two worth re-reading. A basis used to be free text
+    tied to nothing, so "sandboxing does not apply, the agent only reads"
+    outlived the sprint that gave the agent a shell.
+    """
+
+    def test_a_waiver_before_the_profile_is_refused(self):
+        # Bound to nothing is the defect, so this is refused at write time
+        # rather than reported later: a waiver that never had a binding can
+        # never be shown to have gone stale.
+        with self.assertRaises(ValueError) as e:
+            server._record_score(self.run_id, 14, assessment_mode="Not assessed",
+                                 not_applicable_basis="no code executes")
+        self.assertIn("engagement profile", str(e.exception))
+
+    def test_an_na_binds_to_what_the_system_does(self):
+        self.profile()
+        entry = server._record_score(self.run_id, 14,
+                                     assessment_mode="Not assessed",
+                                     not_applicable_basis="no code executes")
+        bound = entry["waiver_binding"]
+        self.assertEqual(bound["state"], "NA")
+        self.assertEqual(bound["bound_to"]["agency_scope"], "S1")
+        # Not bound to access: who let us in has no bearing on what it does.
+        self.assertNotIn("access_tier", bound["bound_to"])
+
+    def test_a_cna_binds_to_the_access_we_were_given(self):
+        self.profile()
+        entry = server._record_score(self.run_id, 14,
+                                     assessment_mode="Not assessed",
+                                     cna_reason="access_not_granted")
+        bound = entry["waiver_binding"]
+        self.assertEqual(bound["state"], "CNA")
+        self.assertEqual(bound["bound_to"]["access_tier"], "grey_box")
+        self.assertNotIn("agency_scope", bound["bound_to"])
+
+    def test_the_agent_gaining_a_shell_re_activates_the_na(self):
+        # The defect this whole mechanism exists for, run end to end.
+        self.profile()
+        entry = server._record_score(self.run_id, 14,
+                                     assessment_mode="Not assessed",
+                                     not_applicable_basis="no code executes")
+        self.assertIsNone(outcomes.waiver_staleness(entry, self.profile()))
+        moved = self.profile(autonomy_class_observed="A4_act_autonomously",
+                             agency_scope="S3")
+        why = outcomes.waiver_staleness(entry, moved)
+        self.assertIsNotNone(why)
+        self.assertIn("agency_scope", why)
+        self.assertIn("no longer holds", why)
+
+    def test_access_being_granted_re_activates_the_cna(self):
+        self.profile()
+        entry = server._record_score(self.run_id, 14,
+                                     assessment_mode="Not assessed",
+                                     cna_reason="access_not_granted")
+        opened = self.profile(access_tier="white_box")
+        self.assertIn("access_tier", outcomes.waiver_staleness(entry, opened))
+
+    def test_an_unrelated_profile_edit_leaves_the_waiver_alone(self):
+        # The check has to be quiet to stay switched on. Correcting the
+        # residency field must not expire a claim about code execution.
+        self.profile()
+        entry = server._record_score(self.run_id, 14,
+                                     assessment_mode="Not assessed",
+                                     not_applicable_basis="no code executes")
+        edited = self.profile(residency_requirement="au_only",
+                              pdx_relationship="co_built")
+        self.assertIsNone(outcomes.waiver_staleness(entry, edited))
+
+    def test_an_advisory_dimension_is_not_a_waiver(self):
+        # It reads as CNA because it carries no level, but nobody claimed
+        # anything, so there is nothing to bind and nothing to go stale.
+        self.profile()
+        entry = server._record_score(self.run_id, 3, assessment_mode="Advisory",
+                                     note="PLACEHOLDER")
+        self.assertIsNone(outcomes.recorded_waiver(entry))
+        self.assertIsNone(outcomes.waiver_staleness(entry, self.profile()))
+
+    def test_a_hand_edited_waiver_with_no_binding_is_reported(self):
+        # The path the write-time refusal cannot cover: a record edited after
+        # the server wrote it, or written before the rule existed.
+        self.profile()
+        entry = server._record_score(self.run_id, 14,
+                                     assessment_mode="Not assessed",
+                                     not_applicable_basis="no code executes")
+        del entry["waiver_binding"]
+        why = outcomes.waiver_staleness(entry, self.profile())
+        self.assertIn("carries no binding", why)
+
+    def test_a_reference_data_bump_does_not_expire_a_waiver(self):
+        # Recorded for provenance, deliberately outside the fingerprint. A
+        # quarterly taxonomy refresh does not falsify a claim about what a
+        # system does, and expiring every waiver on a data bump would train
+        # people to re-stamp them unread.
+        self.profile()
+        entry = server._record_score(self.run_id, 14,
+                                     assessment_mode="Not assessed",
+                                     not_applicable_basis="no code executes")
+        self.assertIn("reference_data_version", entry["waiver_binding"])
+        bumped = dict(self.profile(), reference_data_version="9999.1")
+        self.assertIsNone(outcomes.waiver_staleness(entry, bumped))
 
 
 if __name__ == "__main__":

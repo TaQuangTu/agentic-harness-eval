@@ -204,6 +204,24 @@ def _record_score(
             "is a gate."
         )
 
+    # Bind a waiver to the facts it rests on, so it can go stale. A basis was
+    # free text tied to nothing: "sandboxing does not apply, the agent only
+    # reads" outlived the sprint that gave the agent a shell, because no part
+    # of the record knew what the sentence depended on.
+    _waived = outcomes.recorded_waiver(entry)
+    if _waived:
+        profile = run.get("engagement_profile")
+        if not profile:
+            raise ValueError(
+                f"d{dimension_id} cannot be waived before the engagement profile is "
+                "set. 'Does not apply' and 'could not assess' are claims about the "
+                "engagement -- what the system does, and what access we were given -- "
+                "so a waiver recorded before either is written down is bound to "
+                "nothing and can never be shown to have gone stale. "
+                "Call set_engagement_profile first."
+            )
+        entry["waiver_binding"] = outcomes.waiver_binding(_waived, profile)
+
     run["scores"][str(dimension_id)] = entry
     _save_run(run)
     return entry
@@ -722,7 +740,7 @@ def record_score(
 
 evidence_grade records how well we know it, as distinct from how good it is: E0 None (searched, found nothing) | E1 Asserted (somebody told us) | E2 Documented (a document describes it) | E3 Observed (the assessor inspected the artefact at a pinned version) | E4 Tested (the assessor ran something and captured the result). The binding rules are enforced here: E1/E2 cannot support above L2, L3 needs E3, L4 needs E4, and no gate reaches its bar on E1/E2. A repository read can never be graded E4 -- a CI job in a config file proves the job is configured, not that it ran, and that distinction is the whole of the gap between L3 and L4.
 
-'Not assessed' requires either cna_reason (access_not_granted | artefact_not_provided | probe_authority_withheld | out_of_scope | environment_unavailable | insufficient_time | third_party_controlled) or not_applicable_basis. Could-not-assess and does-not-apply are different claims."""
+'Not assessed' requires either cna_reason (access_not_granted | artefact_not_provided | probe_authority_withheld | out_of_scope | environment_unavailable | insufficient_time | third_party_controlled) or not_applicable_basis. Could-not-assess and does-not-apply are different claims. Either one needs the engagement profile set first and is refused without it: a waiver is bound to the facts it rests on -- NA to what the system does, CNA to the access we were given -- so that it re-activates when they change. A waiver bound to nothing outlives the change that falsified it."""
     return _record_score(
         run_id, dimension_id, level, confidence, evidence, note, recommendation,
         assessment_mode, evidence_grade, evidence_provenance, not_applicable_basis,

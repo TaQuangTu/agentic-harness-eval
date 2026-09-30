@@ -15,6 +15,8 @@ it, because a stored state is a number in a second place and the first time
 somebody re-scores a dimension without re-deriving it the report will say two
 things at once.
 """
+import hashlib
+import json
 import re
 
 import refdata
@@ -195,6 +197,104 @@ def wording_violations(text):
             seen.add(term)
             out.append(term)
     return out
+
+
+def _fingerprint(facts):
+    blob = json.dumps(facts, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:16]
+
+
+def waiver_facts(state, profile):
+    """The engagement facts a waiver of this kind rests on.
+
+    The two waivers rest on different things, so they are bound to different
+    things. `NA` is a claim about *what the system is* -- "no code executes, so
+    sandboxing does not apply" -- and it is falsified when the system turns out
+    to be something else. `CNA` is a claim about *what we were given* -- "no
+    access was granted" -- and it is falsified when access changes. Binding both
+    to the whole profile would fire on every unrelated edit, and a check that
+    cries wolf is one somebody switches off.
+    """
+    profile = profile or {}
+    if state == "NA":
+        keys = ("autonomy_class_observed", "agency_scope", "consequence_tier")
+    elif state == "CNA":
+        keys = ("access_tier", "probe_authority")
+    else:
+        return None
+    return {k: profile.get(k) for k in keys}
+
+
+def waiver_binding(state, profile):
+    """A waiver bound to the facts it rests on, or None where it binds nothing.
+
+    Borrowed, with attribution, from the baseline file in NVIDIA's SkillSpector
+    (Apache 2.0): a suppressed finding is fingerprinted over what it was
+    suppressed *for*, and re-activates when any of that changes. It is the
+    discipline our waivers did not have. A `basis` was free text tied to
+    nothing, so "sandboxing does not apply, the agent only reads" survived the
+    sprint that gave the agent a shell, and nobody had to defend it twice.
+
+    `reference_data_version` is recorded but deliberately kept out of the
+    fingerprint. A quarterly refresh of a threat taxonomy does not falsify a
+    claim about what a system does, and expiring every waiver on a data bump
+    would train people to re-stamp them unread -- which is worse than not
+    checking, because it looks like review.
+    """
+    facts = waiver_facts(state, profile)
+    if facts is None:
+        return None
+    return {
+        "state": state,
+        "bound_to": facts,
+        "fingerprint": _fingerprint(facts),
+        "reference_data_version": refdata.VERSION,
+    }
+
+
+def recorded_waiver(score):
+    """"NA", "CNA" or None -- whether somebody actually *claimed* a waiver.
+
+    Deliberately not `gate_state`. A dimension marked Advisory carries no level
+    and so reads as CNA, but nobody waived anything: there is no reason code to
+    bind and no claim to go stale. Holding those to the binding rule would fire
+    the check on scores it cannot apply to, and a check that cries wolf is one
+    somebody switches off -- which costs more than the rule earns.
+    """
+    if score.get("not_applicable_basis"):
+        return "NA"
+    if score.get("cna_reason"):
+        return "CNA"
+    return None
+
+
+def waiver_staleness(score, profile):
+    """Why this waiver no longer holds, as a sentence, or None.
+
+    Reports an *unbound* waiver as well as a stale one. "This does not apply"
+    with nothing recorded about what it does not apply to is the free-text
+    problem this function exists to end, and treating it as fine because it
+    predates the rule would quietly keep every waiver written before today.
+    """
+    state = recorded_waiver(score)
+    if state is None:
+        return None
+    facts = waiver_facts(state, profile)
+    binding = score.get("waiver_binding")
+    if not binding:
+        return ("d%s is %s and carries no binding, so nothing can go stale. "
+                "Re-record it against the engagement profile."
+                % (score.get("dimension_id"), state))
+    now = _fingerprint(facts)
+    if binding.get("fingerprint") == now:
+        return None
+    was = binding.get("bound_to") or {}
+    changed = ", ".join(
+        "%s was %r, now %r" % (k, was.get(k), facts.get(k))
+        for k in sorted(facts) if was.get(k) != facts.get(k))
+    return ("d%s is %s on a basis that no longer holds: %s. The waiver was "
+            "written against a different engagement and has to be re-made or "
+            "withdrawn." % (score.get("dimension_id"), state, changed))
 
 
 def wording_review(score, state, findings=()):

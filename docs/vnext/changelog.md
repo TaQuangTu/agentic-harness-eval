@@ -52,6 +52,7 @@ Six checks landed, `VC-G1` to `VC-G6`:
 | `VC-G4` | a scored gate with no evidence grade at all -- an unasked question, reported rather than assumed away |
 | `VC-G5` | the wording rule: prohibited language in the note, recommendation or finding title of a gate that was not demonstrated |
 | `VC-G6` | the artefacts not distinguishing a failed gate from an unproven one |
+| `VC-G7` | a waiver still standing after the engagement fact it rested on changed |
 
 `VC-G5` reads the assessor's own voice and not the subject's. `evidence` and a
 finding's `description` are where the subject's strings land -- an error message
@@ -92,6 +93,60 @@ that sentence. `verify.py` now reads every sentence of both artefacts for
 renderer source that leaked into the prose instead of being run. The existing
 check for unresolved `{{MARKER}}`s covered the content pack's placeholders; this
 covers ours.
+
+## WP11 (cont.) -- A waiver that can go stale
+
+`NA` and `CNA` are the two claims that remove a dimension from the verdict,
+which makes them the two most worth re-reading. Until now a `not_applicable_basis`
+was free text tied to nothing: "sandboxing does not apply, the agent only reads"
+outlived the sprint that gave the agent a shell, and nobody had to defend it
+twice. A waiver that cannot go stale is a waiver nobody re-reads.
+
+Borrowed, with attribution, from the baseline file in
+[NVIDIA/SkillSpector](https://github.com/NVIDIA/SkillSpector) (Apache 2.0),
+where a suppressed finding is fingerprinted over what it was suppressed *for*
+and re-activates when any of that changes. See HD-13: the scanner itself is not
+adopted and its score is explicitly kept out of our ladder, but this piece of its
+design is better than what we had.
+
+The two waivers bind to different facts, because they are different claims:
+
+| | Bound to | Falsified by |
+| --- | --- | --- |
+| `NA` -- does not apply | what the system *is*: observed autonomy class, agency scope, consequence tier | the thing turning out to do more than the waiver assumed |
+| `CNA` -- could not assess | what we were *given*: access tier, probe authority | access arriving later in the engagement |
+
+Binding both to the whole profile would fire on every unrelated edit, and a
+check that cries wolf is one somebody switches off -- which costs more than the
+rule earns. `reference_data_version` is recorded for provenance and deliberately
+kept **out** of the fingerprint: a quarterly taxonomy refresh does not falsify a
+claim about what a system does, and expiring every waiver on a data bump would
+train people to re-stamp them unread, which is worse than not checking because it
+looks like review.
+
+Two enforcement points, because one is not enough:
+
+- **At write time**, `record_score` refuses a waiver before the engagement
+  profile exists. A waiver that never had a binding can never be shown to have
+  gone stale, so the unbound case is stopped rather than reported.
+- **At build time**, `VC-G7` re-derives the fingerprint from the *current*
+  profile and fails the build naming what changed. This is the path the write-time
+  refusal cannot cover: a record hand-edited afterwards, or one written before the
+  rule existed.
+
+`recorded_waiver` is deliberately not `gate_state`. A dimension marked Advisory
+carries no level and so *reads* as CNA, but nobody claimed anything -- there is
+no reason code to bind and nothing to go stale. Holding those to the rule would
+fire the check on scores it cannot apply to.
+
+`verify.py` 103 -> 104. Nine tests cover it, including the end-to-end case the
+mechanism exists for and the quiet cases that keep it switched on.
+
+**Migration.** A run record carrying a waiver written before this change has no
+binding and `VC-G7` will name it. That is the intended behaviour and not a
+regression: an unbound waiver cannot be shown to be current, and treating it as
+fine because it predates the rule would quietly keep every one of them. Re-record
+it against the profile.
 
 ## Two defects found by building the template
 
