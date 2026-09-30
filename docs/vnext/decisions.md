@@ -161,28 +161,61 @@ four we already have, and the fit on one of them is exact:
 
 | Dimension | What the scanner would evidence |
 |---|---|
-| **D12 Tools/Integration Contracts & AIBOM** (gate) | L4 requires "an AIBOM covering every agent, model, framework, tool and MCP server with provenance checked before load". A scan run before load *is* the provenance check |
-| D5 Security & Trust | the injection and malicious-pattern classes |
-| **D14 Execution Sandboxing & Blast Radius** (gate) | privilege escalation findings |
+| **D12 Tools/Integration Contracts & AIBOM** (gate) | L4 requires "an AIBOM covering every agent, model, framework, tool and MCP server with provenance checked before load". A scan run before load *is* the provenance check. The strongest fit |
+| D5 Security & Trust | the injection and malicious-pattern classes -- but see 1 below: this is the dimension where a static result is most likely to be over-read |
+| **D14 Execution Sandboxing & Blast Radius** (gate) | privilege escalation patterns in the package. Says nothing about whether the sandbox holds |
 | D2 Context Engineering | what a loaded skill can put into the context window |
+
+It says nothing at all about autonomy class, human approval, consequence tier or
+rollback. Nineteen of our twenty-three dimensions are untouched by it, which is
+the right proportion for a tool and the wrong proportion for a method.
 
 **Recommendation: yes as a named evidence source, no as a score.** Three reasons
 to keep the separation strict.
 
-1. **It would move evidence grades, which is the point.** Today a client who
-   says "we review skills before installing them" gets E2 at best, and EG-1 caps
-   D12 at L2. A scan report with a run date is E3 Observed, and a scan wired into
-   CI that blocks on a threshold is E4 Tested. That is the difference between a
-   gate that cannot pass and one that can, on real evidence rather than on a
-   softer bar. It is also a cheap, concrete recommendation to hand a client whose
-   D12 is stuck.
-2. **Its 0--100 score must not enter our ladder.** We have one scoring model and
-   one bar, and a second numeric score that means something else would be the
-   softer restatement the verdict rule exists to forbid. Cite the findings, cite
-   the date, never the number.
+1. **It would move evidence grades, which is the point -- but only to E3.**
+   Today a client who says "we review skills before installing them" gets E2 at
+   best, and EG-1 caps D12 at L2. A scan report with a run date, a pinned scanner
+   version and a SARIF file is E3 Observed, and E3 is the ceiling. **All of its
+   analysis is static**, plus an optional stage where a model reads the file
+   contents. It proves a package was inspected, never that a control held under
+   attack. A CI job that blocks the build is still evidence that the scan is
+   *configured*, not that injection was *tested* -- which is precisely what D5 L4
+   asks for. A green tick must not be read as E4 on any dimension.
+2. **Its 0--100 score must not enter our ladder.** It is an additive severity
+   tally -- CRITICAL +50, HIGH +25, and a multiplier if executable scripts are
+   present -- not a maturity measure. It collapses the configured / enforced /
+   tested distinction that L1--L5 exists to preserve. We have one scoring model
+   and one bar, and a second number that means something else is the softer
+   restatement the verdict rule forbids. Cite the findings, cite the date and the
+   version, never the number.
 3. **Its optional LLM stage sends code to a model, which is HD-4.** Static mode
    is local; the semantic stage is not. On an `au_only` engagement, static only.
    Whoever settles HD-4 settles this too.
+
+**The part worth stealing is not the scanner.** Its baseline file suppresses a
+known finding by exact fingerprint over `id`, `path`, `message` and a written
+`reason`, and **changing either the source or the scanner version re-activates
+it**. That is the discipline our `CNA` `reason_code` and `NA` `basis` do not yet
+have. Today a basis is free text bound to nothing: an NA recorded once stays
+recorded after the thing it was about has changed, and a waiver that cannot go
+stale is a waiver nobody has to defend twice. Binding a basis to what it rests on
+is a genuine improvement to the instrument and is independent of whether we ever
+run their tool.
+
+**Two of its own defects are worth reading before trusting its output.** Issue
+[#389](https://github.com/NVIDIA/SkillSpector/issues/389): scan coverage never
+affects the exit code, so a run that inspected almost nothing exits green. Issue
+[#630](https://github.com/NVIDIA/SkillSpector/issues/630): a baseline entry
+suppresses only the first occurrence. The first is exactly the fault this repo
+fixed in its own `verify.py` in `3c71213` -- a check that cannot fail is worse
+than no check, because it is counted in the total and read as cover. If we cite
+a scan as evidence, we cite what it covered, not that it passed.
+
+**Relation to SkillEvaluator**, which this instrument was already benchmarked
+against: complementary, not duplicative. SkillEvaluator embeds SkillSpector as
+its Tier 1; its Tier 3 live evaluation is the part that could produce E4, and
+that is a separate question.
 
 **Also worth noting for our own hygiene, separately from client work.** This
 repo ships a plugin that other people load. Scanning our own `SKILL.md` files
