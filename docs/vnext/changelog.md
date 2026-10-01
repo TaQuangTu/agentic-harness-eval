@@ -164,9 +164,37 @@ clean checkout, which is why that was worth doing.
   exactly the outcome it most needs to be able to report: we looked and found
   nothing.
 
+## Two ladder descriptors that scored an operating-model choice as a defect
+
+Recorded in the gap map as Canvas v2 work, fixed here instead, because the
+distribution that goes to clients carries `canvas.json` and not the gap map —
+so "we know about it" would have travelled only with the copy that did not need
+the warning. Fixing the cause rather than annotating around it is the repo's own
+rule.
+
+| | Was | Now |
+|---|---|---|
+| **D10** Human-Agent Interaction | L3 "Human reviews in the loop", L4 "Human on the loop" | The rungs name no shape. L3 asks whether the supervision shape is a recorded decision **matching the autonomy class**; L4 asks whether it **holds under load** |
+| **D11** Workflow & Process | L4 "always running with priorities set by the human" | "the run trigger — on demand, scheduled or continuous — is a **deliberate choice** with the queue's priorities set by the human" |
+
+D10 was the one with teeth. On-the-loop is the *weaker* involvement, so a
+solution with a legally required human decision maker scored as less mature than
+the thing that requirement exists to prevent — the instrument marking compliance
+down. The autonomy class already scales the bar by `A1`–`A4`; the descriptor was
+the part that had not caught up. Two `below_at_bar` anchors were added so an
+assessor has the concrete test, including the statement that a required human
+decision maker is evidence of control and never immaturity.
+
+Neither dimension is a gate, so no verdict changes. Levels already recorded
+against the old text remain valid: both rungs ask for strictly more than before,
+not something different.
+
 ## Housekeeping
 
 `plugin.json` declared `"license": "MIT"` with no LICENSE file in a repo whose
 README says "PhoenixDX proprietary methodology". It also carried the author
 "PhoenixDX Audit Team" and the keyword "audit", both of which the artefacts
-skill explicitly forbids in client-facing language. Corrected.
+skill explicitly forbids in client-facing language. Corrected. The same
+"PhoenixDX Audit Team" string survived in `.claude-plugin/marketplace.json`,
+missed because that file sits at the repo root rather than in the plugin.
+Corrected there too.

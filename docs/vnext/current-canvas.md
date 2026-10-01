@@ -183,8 +183,8 @@ Evidence to request: Decision rights map, review queue design, displayed-versus-
 
 - **L1** Agent acts, human hopes.
 - **L2** Chatbot exchange, no defined division of labour.
-- **L3** Decision rights map covering every decision type, routed to decide, recommend and approve, or escalate. Human reviews in the loop.
-- **L4** Human on the loop, confirmation displays the raw action rather than the agent's summary, the system logs what was displayed alongside what executed, persuasive framing banned in sensitive flows, automation bias countered by requiring a recorded judgement, review burden measured.
+- **L3** Decision rights map covering every decision type, routed to decide, recommend and approve, or escalate. The supervision shape -- a human approving each action, or a human monitoring a system that acts -- is a recorded decision that matches the autonomy class, not a consequence of how the system happened to get built.
+- **L4** The supervision shape holds under load: confirmation displays the raw action rather than the agent's summary, the system logs what was displayed alongside what executed, persuasive framing banned in sensitive flows, automation bias countered by requiring a recorded judgement, review burden measured, and where the human monitors rather than approves each action, intervention is demonstrably possible before the action lands.
 - **L5** Agents propose harness improvements, human directs evolution.
 
 ### D11 Workflow & Process
@@ -196,7 +196,7 @@ Evidence to request: Process maps, state diagram, exception catalogue, dependenc
 - **L1** No defined process, a person drives each run.
 - **L2** Happy path only, exceptions handled by rerunning.
 - **L3** State machine explicit, exception paths designed, upstream and downstream dependencies mapped with stated failure behaviour.
-- **L4** Loop, step and recursion ceilings enforced in code, checkpoints and resumability, no partial writes left on abandonment, always running with priorities set by the human.
+- **L4** Loop, step and recursion ceilings enforced in code, checkpoints and resumability, no partial writes left on abandonment, and the run trigger -- on demand, scheduled or continuous -- is a deliberate choice with the queue's priorities set by the human.
 - **L5** Agents handle the full cycle, human steers outcomes.
 
 ### D12 Tools/Integration Contracts & AIBOM (gate)

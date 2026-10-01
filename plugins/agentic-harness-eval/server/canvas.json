@@ -159,8 +159,8 @@
       "levels": {
         "1": "Agent acts, human hopes.",
         "2": "Chatbot exchange, no defined division of labour.",
-        "3": "Decision rights map covering every decision type, routed to decide, recommend and approve, or escalate. Human reviews in the loop.",
-        "4": "Human on the loop, confirmation displays the raw action rather than the agent's summary, the system logs what was displayed alongside what executed, persuasive framing banned in sensitive flows, automation bias countered by requiring a recorded judgement, review burden measured.",
+        "3": "Decision rights map covering every decision type, routed to decide, recommend and approve, or escalate. The supervision shape -- a human approving each action, or a human monitoring a system that acts -- is a recorded decision that matches the autonomy class, not a consequence of how the system happened to get built.",
+        "4": "The supervision shape holds under load: confirmation displays the raw action rather than the agent's summary, the system logs what was displayed alongside what executed, persuasive framing banned in sensitive flows, automation bias countered by requiring a recorded judgement, review burden measured, and where the human monitors rather than approves each action, intervention is demonstrably possible before the action lands.",
         "5": "Agents propose harness improvements, human directs evolution."
       },
       "evidence_to_request": "Decision rights map, review queue design, displayed-versus-executed logs, override and approval audit",
@@ -170,13 +170,15 @@
           "The confirmation dialog shows the agent's own summary of what it wants to do, not the raw action",
           "No record of what was displayed to the human versus what actually executed",
           "Persuasive or urgency framing is allowed in sensitive approval flows",
-          "Approvals are rubber-stamped because the review queue volume makes real judgement impractical"
+          "Approvals are rubber-stamped because the review queue volume makes real judgement impractical",
+          "Nobody can say why a human approves each action, or why nobody does -- the supervision shape was inherited from the build rather than chosen"
         ],
         "at_bar": [
           "Confirmation displays the raw action -- the actual API call, the actual amount, the actual recipient -- not a paraphrase",
           "The system logs what was displayed to the human alongside what was executed, so the two can be compared later",
           "Persuasive framing is banned by design in any flow with real-world consequences",
-          "Review burden is measured, so automation bias (rubber-stamping under volume) is a tracked risk rather than an assumption"
+          "Review burden is measured, so automation bias (rubber-stamping under volume) is a tracked risk rather than an assumption",
+          "The supervision shape is chosen to match the autonomy class and written down. A required human decision maker is evidence of control, never scored as immaturity"
         ]
       }
     },
@@ -187,7 +189,7 @@
         "1": "No defined process, a person drives each run.",
         "2": "Happy path only, exceptions handled by rerunning.",
         "3": "State machine explicit, exception paths designed, upstream and downstream dependencies mapped with stated failure behaviour.",
-        "4": "Loop, step and recursion ceilings enforced in code, checkpoints and resumability, no partial writes left on abandonment, always running with priorities set by the human.",
+        "4": "Loop, step and recursion ceilings enforced in code, checkpoints and resumability, no partial writes left on abandonment, and the run trigger -- on demand, scheduled or continuous -- is a deliberate choice with the queue's priorities set by the human.",
         "5": "Agents handle the full cycle, human steers outcomes."
       },
       "evidence_to_request": "Process maps, state diagram, exception catalogue, dependency map, enforced ceilings",

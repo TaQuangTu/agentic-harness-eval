@@ -150,11 +150,17 @@ go?" -- not as a plan to do it.
 No v1 dimension is proposed for deletion. That is itself a result: the canvas's
 subject coverage is sound and the argument is entirely about depth.
 
-### Two ladders that score the wrong direction
+### Two ladders that scored the wrong direction — fixed
 
 Both found by classifying the brief's criteria one at a time against the level
-descriptors, and both are defects in our ladder rather than gaps against the
-brief. Neither is on a gate, which is why neither has bitten yet.
+descriptors, and both were defects in our ladder rather than gaps against the
+brief. Neither is on a gate, which is why neither had bitten.
+
+**Both are now fixed in `canvas.json`.** They are kept here because the reason
+is worth keeping: each had put an *operating-model choice* on a maturity rung,
+which scores a design decision as a defect. That is a shape to watch for in any
+new descriptor, and it is the opposite of the instrument's own rule that a level
+describes how well a thing is controlled, not which thing was built.
 
 **D10 Human-Agent Interaction puts "human on the loop" above "human in the
 loop".** L3 reads "Human reviews in the loop"; L4 reads "Human on the loop".
@@ -165,16 +171,28 @@ the thing the requirement exists to prevent. L4's "automation bias countered by
 requiring a recorded judgement" pulls the other way, which is why this reads as
 a maturity ladder rather than an obvious error, but the ordering is still wrong.
 
-The fix is not to swap the rungs. Both shapes are right for different systems,
-which is exactly what the autonomy class this branch added is for: at
-`A4_act_autonomously` on-the-loop is the mature answer, and at
-`A3_act_with_approval` in-the-loop is. The bar already scales by class; the
-*descriptor* does not. Canvas v2.
+The fix was not to swap the rungs. Both shapes are right for different systems,
+which is exactly what the autonomy class is for: at `A4_act_autonomously`
+on-the-loop is the mature answer, and at `A3_act_with_approval` in-the-loop is.
+The bar already scaled by class; the *descriptor* did not.
 
-**D11 Workflow & Process makes "always running" part of the go-live bar.** L4
-requires "always running with priorities set by the human". An agent that runs
-on demand or in a nightly batch fails L4 through an operating-model choice, not
+So the descriptors stopped naming a shape. L3 now asks whether the supervision
+shape is a **recorded decision that matches the autonomy class**, and L4 asks
+whether that shape **holds under load** — the raw action displayed, displayed
+logged against executed, persuasive framing banned, automation bias countered,
+review burden measured, and where the human monitors rather than approves,
+intervention demonstrably possible before the action lands. A required human
+decision maker is now evidence of control at both rungs, never immaturity.
+
+**D11 Workflow & Process made "always running" part of the go-live bar.** L4
+required "always running with priorities set by the human". An agent that runs
+on demand or in a nightly batch failed L4 through an operating-model choice, not
 a defect. A maturity bar should not bundle a deployment shape into it.
+
+L4 now reads "the run trigger — on demand, scheduled or continuous — is a
+deliberate choice with the queue's priorities set by the human". The control
+being scored is that somebody chose and can say why, which is what the rung was
+reaching for; the schedule itself was never the thing.
 
 ---
 
