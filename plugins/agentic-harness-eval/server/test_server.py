@@ -18,6 +18,7 @@ from pathlib import Path
 
 _TMP = tempfile.mkdtemp(prefix="ahe-test-")
 os.environ["AHE_DATA_DIR"] = _TMP
+os.environ["AHE_DESIGN_DIR"] = str(Path(_TMP) / "designs")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import server  # noqa: E402  (the env above has to be set before import)
@@ -693,6 +694,220 @@ class TestWaiverBinding(Base):
         self.assertIn("reference_data_version", entry["waiver_binding"])
         bumped = dict(self.profile(), reference_data_version="9999.1")
         self.assertIsNone(outcomes.waiver_staleness(entry, bumped))
+
+
+class DesignBase(unittest.TestCase):
+    """Designing a pipeline rather than assessing one."""
+
+    def setUp(self):
+        self.design_id = "d-" + self.id().rsplit(".", 1)[-1]
+        p = server._design_path(self.design_id)
+        if p.exists():
+            p.unlink()
+        server._start_design(self.design_id, name="Test Pipeline")
+
+    def profile(self, **kw):
+        kw.setdefault("autonomy_class_observed", "A3_act_with_approval")
+        kw.setdefault("agency_scope", "S3")
+        return server._set_design_profile(self.design_id, **kw)
+
+
+class TestDesignProfile(DesignBase):
+
+    def test_a_design_needs_an_autonomy_class_before_anything(self):
+        # The same discipline as record_score: the class sets the bar, so a
+        # decision recorded before it is bound to nothing.
+        with self.assertRaises(ValueError) as cm:
+            server._set_design_profile(self.design_id, agency_scope="S1")
+        self.assertIn("autonomy class", str(cm.exception))
+
+    def test_a_decision_before_the_profile_is_refused(self):
+        with self.assertRaises(ValueError) as cm:
+            server._record_design_decision(self.design_id, 1, "anything")
+        self.assertIn("set_design_profile first", str(cm.exception))
+
+    def test_an_invalid_class_is_refused(self):
+        with self.assertRaises(ValueError):
+            server._set_design_profile(self.design_id,
+                                       autonomy_class_observed="A9_godmode")
+
+    def test_the_bar_is_the_assessment_s_bar(self):
+        # Not a second implementation. If these ever diverge, a design and the
+        # evaluation of what got built would hold different ideas of L4.
+        import canvas as engine_canvas
+        self.profile()
+        design = server._load_design(self.design_id)
+        run = {"engagement_profile": design["profile"]}
+        for dim_id in engine_canvas.GATE_IDS:
+            self.assertEqual(
+                server.designspec.bar_summary(design)["gate_levels"][dim_id],
+                engine_canvas.target_level(dim_id, run))
+
+
+class TestDesignAdapts(DesignBase):
+    """'Every pipeline is different', as a property rather than a promise."""
+
+    def test_an_observer_and_an_autonomous_agent_get_different_bars(self):
+        observer = server._set_design_profile(
+            self.design_id, autonomy_class_observed="A1_observe",
+            agency_scope="S1")
+        self.assertEqual(observer["bar"]["gate_bar"], "L3")
+        agent = server._set_design_profile(
+            self.design_id, autonomy_class_observed="A4_act_autonomously",
+            agency_scope="S4")
+        self.assertEqual(agent["bar"]["gate_bar"], "L4")
+
+    def test_acting_makes_blast_radius_load_bearing(self):
+        r = self.profile()
+        self.assertEqual(r["emphasis"]["14"]["emphasis"], "deep")
+
+    def test_an_advisory_system_goes_deep_on_what_it_says(self):
+        # Nothing it does can be wrong, so everything it says can be.
+        r = server._set_design_profile(
+            self.design_id, autonomy_class_observed="A2_advise",
+            agency_scope="S1")
+        self.assertEqual(r["emphasis"]["2"]["emphasis"], "deep")
+        self.assertEqual(r["emphasis"]["19"]["emphasis"], "deep")
+
+    def test_every_dimension_is_accounted_for_never_dropped(self):
+        # The failure this guards: a spec that silently omits a dimension
+        # reads as complete when it is not.
+        import canvas as engine_canvas
+        r = self.profile()
+        self.assertEqual(sorted(int(k) for k in r["emphasis"]),
+                         sorted(engine_canvas.DIMENSIONS))
+
+    def test_an_inapplicable_dimension_is_asked_about_not_assumed(self):
+        r = self.profile()
+        self.assertEqual(r["emphasis"]["13"]["emphasis"], "confirm")
+        design = server._load_design(self.design_id)
+        self.assertIn(13, [u["dimension_id"]
+                           for u in server.designspec.unconfirmed(design)])
+
+    def test_declaring_delegation_makes_it_load_bearing(self):
+        r = self.profile(agents_delegate=True)
+        self.assertEqual(r["emphasis"]["13"]["emphasis"], "deep")
+
+    def test_every_deepening_fact_names_a_key_the_profile_actually_has(self):
+        # Found in rendered output, not by a test: _DEEPEN keyed d10 on
+        # "autonomy" while the profile stores "autonomy_class_observed", so
+        # the one dimension about human decision rights silently never
+        # deepened. A typo in a key reads exactly like "this does not apply".
+        r = self.profile()
+        design = server._load_design(self.design_id)
+        for facts in server.designspec._DEEPEN.values():
+            for fact, _ in facts:
+                self.assertIn(fact, design["profile"],
+                              "%s is not a profile key" % fact)
+        for fact, _ in server.designspec._CONDITIONAL.values():
+            self.assertIn(fact, design["profile"])
+        self.assertTrue(r)
+
+    def test_a_human_in_the_decision_path_deepens_decision_rights(self):
+        for cls in ("A2_advise", "A3_act_with_approval"):
+            r = self.profile(autonomy_class_observed=cls)
+            self.assertEqual(r["emphasis"]["10"]["emphasis"], "deep", cls)
+
+
+class TestDerivedSections(DesignBase):
+
+    def test_the_derived_sections_cannot_be_hand_written(self):
+        # Section 3 comes from the profile and 13 from the canvas. Allowing
+        # prose here would let a spec claim a bar the assessment will not
+        # hold the built system to.
+        self.profile()
+        for section in (3, 13):
+            with self.assertRaises(ValueError) as cm:
+                server._record_design_decision(self.design_id, section, "x")
+            self.assertIn("derived", str(cm.exception))
+
+    def test_acceptance_criteria_come_from_the_canvas(self):
+        import canvas as engine_canvas
+        self.profile()
+        design = server._load_design(self.design_id)
+        block = server.designspec.criteria(design, 10)
+        texts = [c["text"] for c in block["criteria"]]
+        anchors = engine_canvas.DIMENSIONS[10]["below_at_bar"]["at_bar"]
+        self.assertEqual(texts, anchors)
+        self.assertTrue(all(c["concrete"] for c in block["criteria"]))
+
+    def test_a_dimension_without_anchors_falls_back_to_level_text(self):
+        # And says so, because a criterion a builder cannot check is worse
+        # than an absent one -- it reads as though somebody thought about it.
+        self.profile()
+        design = server._load_design(self.design_id)
+        block = server.designspec.criteria(design, 1)
+        self.assertFalse(any(c["concrete"] for c in block["criteria"]))
+
+
+class TestSpecCompleteness(DesignBase):
+
+    def test_an_unfinished_spec_says_so(self):
+        self.profile()
+        out = server._export_spec(self.design_id)
+        self.assertFalse(out["complete"])
+        self.assertTrue(out["still_missing"])
+        self.assertIn("not finished", out["markdown"])
+
+    def test_every_required_section_is_named_in_the_document(self):
+        self.profile()
+        md = server._export_spec(self.design_id)["markdown"]
+        self.assertEqual(md.count("NOT CAPTURED"), len(server.gen_spec.REQUIRED))
+
+    def test_a_filled_section_replaces_the_warning(self):
+        self.profile()
+        server._record_design_decision(self.design_id, 1, "Triages issues.")
+        md = server._export_spec(self.design_id)["markdown"]
+        self.assertIn("Triages issues.", md)
+        self.assertEqual(md.count("NOT CAPTURED"),
+                         len(server.gen_spec.REQUIRED) - 1)
+
+    def test_an_empty_body_is_refused_rather_than_stored(self):
+        self.profile()
+        with self.assertRaises(ValueError) as cm:
+            server._record_design_decision(self.design_id, 1, "   ")
+        self.assertIn("not captured", str(cm.exception))
+
+    def test_a_complete_spec_reports_complete(self):
+        self.profile()
+        for section in server.gen_spec.REQUIRED:
+            server._record_design_decision(self.design_id, section, "Decided.")
+        out = server._export_spec(self.design_id)
+        self.assertTrue(out["complete"])
+        self.assertNotIn("NOT CAPTURED", out["markdown"])
+
+    def test_an_open_decision_survives_into_the_spec(self):
+        # The section most easily lost, and the one that keeps the spec
+        # honest about what the user actually decided.
+        self.profile()
+        server._record_open_decision(self.design_id, "Which Jira projects",
+                                     "Scope not agreed")
+        md = server._export_spec(self.design_id)["markdown"]
+        self.assertIn("Which Jira projects", md)
+
+    def test_a_fact_answered_no_does_not_read_as_a_requirement(self):
+        # The section 3 table pairs each fact with what it means. Rendering
+        # the "yes" consequence next to a "no" tells a builder to design
+        # something this system does not have.
+        self.profile(agents_delegate=False, uses_knowledge_base=False)
+        md = server._export_spec(self.design_id)["markdown"]
+        for line in md.splitlines():
+            if "| no |" in line:
+                self.assertNotIn("become load-bearing", line)
+
+    def test_the_spec_cannot_be_exported_without_a_profile(self):
+        with self.assertRaises(ValueError) as cm:
+            server._export_spec(self.design_id)
+        self.assertIn("no bar", str(cm.exception))
+
+    def test_a_design_is_not_a_run(self):
+        # Separate stores on purpose: list_runs reporting an intention as an
+        # assessment is the one confusion this instrument cannot afford.
+        self.profile()
+        self.assertNotIn(self.design_id,
+                         [r["run_id"] for r in server._list_runs()])
+        self.assertIn(self.design_id,
+                      [d["design_id"] for d in server._list_designs()])
 
 
 if __name__ == "__main__":

@@ -18,6 +18,12 @@ from mcp.server.fastmcp import FastMCP
 SERVER_DIR = Path(__file__).resolve().parent
 CANVAS_PATH = Path(os.environ.get("AHE_CANVAS_PATH", SERVER_DIR / "canvas.json"))
 DATA_DIR = Path(os.environ.get("AHE_DATA_DIR", SERVER_DIR / "data" / "runs"))
+# Designs are kept apart from runs. A design is what somebody intends to build
+# and a run is what was found in a thing that exists; letting them share a
+# directory would mean `list_runs` eventually reports an intention as an
+# assessment, which is the one confusion this instrument cannot afford.
+DESIGN_DIR = Path(os.environ.get("AHE_DESIGN_DIR",
+                                 SERVER_DIR / "data" / "designs"))
 
 # The engine holds the bar, the evidence grades and the five gate outcome
 # states as one definition each. The server imports them rather than keeping a
@@ -25,6 +31,8 @@ DATA_DIR = Path(os.environ.get("AHE_DATA_DIR", SERVER_DIR / "data" / "runs"))
 # renders it another is the exact failure the canvas module was written to end.
 sys.path.insert(0, str(SERVER_DIR.parent / "engine"))
 import canvas as engine_canvas   # noqa: E402
+import designspec                # noqa: E402
+import gen_spec                  # noqa: E402
 import outcomes                  # noqa: E402
 import refdata                   # noqa: E402
 
@@ -688,6 +696,156 @@ def _list_runs() -> list:
     return runs
 
 
+def _design_path(design_id: str) -> Path:
+    safe = "".join(c for c in design_id if c.isalnum() or c in ("-", "_")) or "design"
+    return DESIGN_DIR / f"{safe}.json"
+
+
+def _load_design(design_id: str) -> dict:
+    path = _design_path(design_id)
+    if not path.exists():
+        raise ValueError(
+            f"no design named {design_id!r}. Call start_design first, or list_designs "
+            "to see the ids that exist."
+        )
+    with open(path, "r", encoding="utf-8") as f:
+        design = json.load(f)
+    design.setdefault("profile", {})
+    design.setdefault("decisions", {})
+    design.setdefault("open_decisions", [])
+    return design
+
+
+def _save_design(design: dict) -> None:
+    DESIGN_DIR.mkdir(parents=True, exist_ok=True)
+    with open(_design_path(design["design_id"]), "w", encoding="utf-8") as f:
+        json.dump(design, f, indent=2)
+
+
+def _start_design(design_id: str, name: str = "") -> dict:
+    if not design_id:
+        raise ValueError("design_id is required")
+    if _design_path(design_id).exists():
+        return _load_design(design_id)
+    design = designspec.new_design(design_id, name)
+    design["created_at"] = _now()
+    _save_design(design)
+    return design
+
+
+def _set_design_profile(design_id: str, **kwargs) -> dict:
+    """What is being built. Step 0, and it decides most of the walkthrough.
+
+    Refused without an autonomy class, for the same reason `record_score` is
+    refused without an engagement profile: the class sets the bar, decides
+    which dimensions are load-bearing, and determines which questions are
+    worth the user's time. A design recorded before it is a design bound to
+    nothing.
+    """
+    design = _load_design(design_id)
+    design["profile"] = designspec.validate_profile(kwargs)
+    design["profile"]["updated_at"] = _now()
+    _save_design(design)
+    return {"profile": design["profile"],
+            "bar": designspec.bar_summary(design),
+            "emphasis": {str(k): {"emphasis": v[0], "why": v[1]}
+                         for k, v in designspec.emphasis(design).items()}}
+
+
+def _record_design_decision(design_id: str, section: int, body: str) -> dict:
+    design = _load_design(design_id)
+    if not design.get("profile"):
+        raise ValueError(
+            "set_design_profile first. Until the autonomy class is recorded there is "
+            "no bar, so a decision written now cannot be checked against anything -- "
+            "and the walkthrough cannot tell which questions are worth asking."
+        )
+    if section not in dict(gen_spec.SECTIONS):
+        raise ValueError(
+            f"section must be one of {sorted(dict(gen_spec.SECTIONS))}: "
+            + ", ".join(f"{n} {t}" for n, t in gen_spec.SECTIONS)
+        )
+    if section in (gen_spec.BAR_SECTION, gen_spec.ACCEPTANCE_SECTION):
+        raise ValueError(
+            f"section {section} is derived from the canvas and the profile, not "
+            "written by hand. Change it by changing the profile -- otherwise the "
+            "spec would state a bar the assessment will not hold the built system to."
+        )
+    if not (body or "").strip():
+        raise ValueError(
+            "body is empty. An empty section is recorded as not captured, which is "
+            "the honest outcome -- do not overwrite it with a placeholder."
+        )
+    design["decisions"][str(section)] = body
+    design["updated_at"] = _now()
+    _save_design(design)
+    return {"section": section, "recorded": True,
+            "still_missing": [n for n, _ in gen_spec.missing(design)]}
+
+
+def _record_open_decision(design_id: str, title: str, detail: str = "") -> dict:
+    """Something raised and deliberately left open.
+
+    The most valuable section of the spec and the easiest to lose. A long
+    guided session produces a confident-looking document, and the risk is that
+    half of it is this tool's suggestions that the user nodded at. Anything
+    genuinely undecided has to survive into the output as undecided.
+    """
+    design = _load_design(design_id)
+    if not (title or "").strip():
+        raise ValueError("title is required")
+    design["open_decisions"].append({"title": title, "detail": detail,
+                                     "raised_at": _now()})
+    design["updated_at"] = _now()
+    _save_design(design)
+    return {"open_decisions": len(design["open_decisions"])}
+
+
+def _get_design(design_id: str) -> dict:
+    design = _load_design(design_id)
+    out = {"design_id": design["design_id"], "name": design.get("name", ""),
+           "profile": design.get("profile", {}),
+           "sections_captured": sorted(int(k) for k in design["decisions"]),
+           "open_decisions": design["open_decisions"],
+           "still_missing": [{"section": n, "must_state": what}
+                             for n, what in gen_spec.missing(design)]}
+    if design.get("profile"):
+        out["bar"] = designspec.bar_summary(design)
+        out["emphasis"] = {str(k): {"emphasis": v[0], "why": v[1]}
+                           for k, v in designspec.emphasis(design).items()}
+        out["unconfirmed"] = designspec.unconfirmed(design)
+    return out
+
+
+def _export_spec(design_id: str) -> dict:
+    design = _load_design(design_id)
+    if not design.get("profile"):
+        raise ValueError(
+            "set_design_profile first -- there is no bar to write the spec against."
+        )
+    markdown = gen_spec.render(design)
+    gaps = gen_spec.missing(design)
+    return {"design_id": design_id, "markdown": markdown,
+            "complete": not gaps,
+            "still_missing": [{"section": n, "must_state": what}
+                              for n, what in gaps],
+            "suggested_filename": "PIPELINE-SPEC.md"}
+
+
+def _list_designs() -> list:
+    DESIGN_DIR.mkdir(parents=True, exist_ok=True)
+    out = []
+    for path in sorted(DESIGN_DIR.glob("*.json")):
+        with open(path, "r", encoding="utf-8") as f:
+            design = json.load(f)
+        out.append({"design_id": design["design_id"],
+                    "name": design.get("name", ""),
+                    "created_at": design.get("created_at", ""),
+                    "sections_captured": len(design.get("decisions", {})),
+                    "open_decisions": len(design.get("open_decisions", []))})
+    return out
+
+
 @mcp.tool()
 def list_canvas() -> dict:
     """Return the 23-dimension / 4-cluster / 5-level maturity canvas: ladder, clusters, gate flags, per-dimension L1-L5 text, evidence-to-request, standards crosswalk, verdict/severity/complexity/status definitions, governance metrics, method, and glossary."""
@@ -793,6 +951,81 @@ def export_markdown(run_id: str) -> dict:
 def list_runs() -> list:
     """List every evaluation run recorded so far, with basic progress info."""
     return _list_runs()
+
+
+# ---------------------------------------------------------------------------
+# Designing a pipeline, rather than assessing one.
+#
+# The same canvas, asked in the future tense. These tools record what somebody
+# intends to build and render it as a spec a fresh Claude session can build
+# from. The bar comes from `canvas.target_level` -- the identical function the
+# assessment uses -- so a design and the later evaluation of what got built
+# cannot hold different ideas of what L4 means.
+# ---------------------------------------------------------------------------
+
+
+@mcp.tool()
+def start_design(design_id: str, name: str = "") -> dict:
+    """Create (or fetch) a pipeline design. Step 1 of /design-my-pipeline."""
+    return _start_design(design_id, name)
+
+
+@mcp.tool()
+def set_design_profile(
+    design_id: str,
+    autonomy_class_observed: str = "",
+    agency_scope: str = "",
+    consequence_tier: str = "",
+    uses_tools: bool = False,
+    agents_delegate: bool = False,
+    handles_personal_data: bool = False,
+    uses_knowledge_base: bool = False,
+    scale_matters: bool = False,
+    cost_matters: bool = False,
+) -> dict:
+    """Record what is being built: autonomy class, agency scope, consequence tier and what the system touches. Step 2, and required before any decision can be recorded -- the autonomy class sets the bar on all 8 gates and decides which dimensions are load-bearing, so it determines which questions the walkthrough should spend the user's time on. Returns the computed bar and a per-dimension emphasis map."""
+    return _set_design_profile(
+        design_id,
+        autonomy_class_observed=autonomy_class_observed,
+        agency_scope=agency_scope,
+        consequence_tier=consequence_tier,
+        uses_tools=uses_tools,
+        agents_delegate=agents_delegate,
+        handles_personal_data=handles_personal_data,
+        uses_knowledge_base=uses_knowledge_base,
+        scale_matters=scale_matters,
+        cost_matters=cost_matters,
+    )
+
+
+@mcp.tool()
+def record_design_decision(design_id: str, section: int, body: str) -> dict:
+    """Record one section of the spec as Markdown prose. Sections 3 (autonomy and blast radius) and 13 (acceptance criteria) are derived from the profile and the canvas and are refused here. Returns which required sections are still unfilled."""
+    return _record_design_decision(design_id, section, body)
+
+
+@mcp.tool()
+def record_open_decision(design_id: str, title: str, detail: str = "") -> dict:
+    """Record something raised and deliberately left open, to appear in the spec's final section. Use this whenever the user defers a real choice -- an open decision carrying their name is worth more than a sensible default carrying ours."""
+    return _record_open_decision(design_id, title, detail)
+
+
+@mcp.tool()
+def get_design(design_id: str) -> dict:
+    """Return the design so far: profile, computed bar, per-dimension emphasis with reasons, which sections are captured, which required ones are still missing, and which dimensions have unconfirmed applicability."""
+    return _get_design(design_id)
+
+
+@mcp.tool()
+def export_spec(design_id: str) -> dict:
+    """Render the design as PIPELINE-SPEC.md -- the single self-contained build brief to hand to a fresh Claude session. Returns the Markdown, whether it is complete, and any required sections still unfilled."""
+    return _export_spec(design_id)
+
+
+@mcp.tool()
+def list_designs() -> list:
+    """List every pipeline design recorded so far, with progress info."""
+    return _list_designs()
 
 
 if __name__ == "__main__":

@@ -7,9 +7,9 @@
 ![Claude Code](https://img.shields.io/badge/Claude_Code-plugin-D97757?style=flat-square)
 ![MCP](https://img.shields.io/badge/MCP-stdio_server-6E56CF?style=flat-square)
 ![Python](https://img.shields.io/badge/python-3.11+-3776AB?style=flat-square)
-![Commands](https://img.shields.io/badge/slash_commands-2-1F883D?style=flat-square)
-![Skills](https://img.shields.io/badge/skills-2-1F883D?style=flat-square)
-![Gate checks](https://img.shields.io/badge/consistency_checks-104-FFCC2C?style=flat-square)
+![Commands](https://img.shields.io/badge/slash_commands-3-1F883D?style=flat-square)
+![Skills](https://img.shields.io/badge/skills-3-1F883D?style=flat-square)
+![Gate checks](https://img.shields.io/badge/consistency_checks-105-FFCC2C?style=flat-square)
 ![OWASP](https://img.shields.io/badge/OWASP-ASI01–ASI10-000000?style=flat-square)
 
 <br>
@@ -45,7 +45,7 @@ Two failure modes this is built against:
 
 ## How it works — the whole thing in one picture
 
-<img src="assets/pipeline.svg" alt="The solution feeds /harness-eval, which writes one JSON run record. /health-check-artefacts reads that record and builds the Word report and the HTML scroll story. verify.py runs 104 consistency checks and fails the build on any mismatch." width="100%">
+<img src="assets/pipeline.svg" alt="The solution feeds /harness-eval, which writes one JSON run record. /health-check-artefacts reads that record and builds the Word report and the HTML scroll story. verify.py runs 105 consistency checks and fails the build on any mismatch." width="100%">
 
 <details>
 <summary>Same pipeline as a flowchart, if you prefer it that way</summary>
@@ -74,7 +74,7 @@ flowchart LR
 
     G["<b>Word report</b><br/>.docx"]
     H["<b>Scroll story</b><br/>single-file .html"]
-    I{{"<b>verify.py</b><br/>104 consistency checks"}}
+    I{{"<b>verify.py</b><br/>105 consistency checks"}}
 
     A --> S1
     S1 -- "MCP tools write" --> D
@@ -348,12 +348,49 @@ server runs via `uv run --with mcp …` — no manual `pip install`.
 
 <br>
 
-## Use — two commands, in order
+## Use — three commands
 
 ```
-/harness-eval  Acme Claims Agent  v2.3      →  score it
-/health-check-artefacts  acme-claims-2026    →  build the deliverables
+/design-my-pipeline  a refund agent for our billing team   →  design it, before it exists
+/harness-eval  Acme Claims Agent  v2.3                     →  score it, once it does
+/health-check-artefacts  acme-claims-2026                  →  build the deliverables
 ```
+
+The last two are one job in two halves and run in that order. The first is the same canvas
+asked in the future tense, and closes the loop: **what the spec said it would be, measured
+against what got built.**
+
+<table>
+<tr><th colspan="2">
+
+`/design-my-pipeline` — **before it exists**
+
+</th></tr>
+<tr><td colspan="2" valign="top">
+
+**Designs. Writes one file: `PIPELINE-SPEC.md`.**
+
+A guided walkthrough that ends in a build brief a **fresh** Claude Code session can build
+from — purpose, outcomes, orchestration, decision rights, tools and MCP servers, knowledge,
+**agent architecture, every `SKILL.md` to be written, and the token budget**.
+
+It is not a questionnaire. The profile you give it — does it act, how far does it run, what
+does it cost when it is wrong — drives an **emphasis map** that decides which of the 23
+dimensions get real questions, which get one, and which get asked once whether they apply at
+all. Every pipeline is different, so no two walkthroughs are the same.
+
+Section 3 (the bar) and section 13 (acceptance criteria) are **derived from the canvas**, by
+the same `target_level` function `/harness-eval` uses. The design and the later assessment
+cannot disagree about what L4 means.
+
+Anything you did not actually decide becomes an **open decision carrying your name**, not a
+sensible default carrying ours. `export_spec` reports `complete: false` until the required
+sections are genuinely filled, and the spec prints a banner naming each gap.
+
+</td></tr>
+</table>
+
+<br>
 
 <table>
 <tr><th width="50%">
@@ -442,31 +479,37 @@ flowchart TB
         direction TB
 
         subgraph CMD["commands/"]
+            C0["/design-my-pipeline"]
             C1["/harness-eval"]
             C2["/health-check-artefacts"]
         end
 
         subgraph SK["skills/"]
+            S0["<b>design-agentic-pipeline</b><br/>the bar in the future tense<br/>→ PIPELINE-SPEC.md"]
             S1["<b>evaluate-agentic-maturity</b><br/>canvas · ladder · workflow<br/>+ depth probes"]
             S2["<b>produce-health-check-artefacts</b><br/>the method, not just mechanics"]
         end
 
         subgraph SRV["server/  —  MCP, stdio"]
             M1["canvas.json<br/><i>23 dims · 8 gates</i>"]
-            M2["server.py<br/><i>8 tools</i>"]
+            M2["server.py<br/><i>16 tools</i>"]
         end
 
         subgraph ENG["engine/  —  the generator"]
+            E0["designspec.py + gen_spec.py<br/><i>the spec</i>"]
             E1["build_all.py<br/><i>enforces build order</i>"]
             E2["verify.py<br/><i>the gate</i>"]
         end
 
         CT["content-template/<br/><i>per-engagement pack</i>"]
 
+        C0 --> S0
         C1 --> S1
         C2 --> S2
+        S0 <--> M2
         S1 <--> M2
         M2 --- M1
+        M2 --> E0
         S2 --> E1
         E1 --> E2
         CT -.-> E1
@@ -474,46 +517,53 @@ flowchart TB
 
     style M1 fill:#005EB8,stroke:#000053,color:#fff
     style E2 fill:#FFF8E1,stroke:#FFCC2C,stroke-width:3px,color:#000
+    style S0 fill:#E8F1FB,stroke:#005EB8,color:#000
     style S1 fill:#E8F1FB,stroke:#005EB8,color:#000
     style S2 fill:#E8F1FB,stroke:#005EB8,color:#000
 ```
 
 <details>
-<summary><b>Why two skills rather than one?</b> — the most common question about this repo</summary>
+<summary><b>Why three skills rather than one?</b> — the most common question about this repo</summary>
 
 <br>
 
-It looks like one job, so the natural instinct is one skill. It is two, deliberately:
+Scoring a solution and building its report look like one job, so the natural instinct is one
+skill. They are separate, deliberately — and designing a solution that does not exist yet is
+separate again:
 
-|  | `evaluate-agentic-maturity` | `produce-health-check-artefacts` |
-|---|---|---|
-| **When** | Over many sessions, against the live solution | Once, at the end |
-| **Direction** | **Writes** the run record | **Reads** it |
-| **Touches** | MCP tools, the canvas | Python, the filesystem |
-| **Rerun cost** | Expensive — it is the assessment | Cheap — rebuild ten times while fixing a layout gate |
+|  | `design-agentic-pipeline` | `evaluate-agentic-maturity` | `produce-health-check-artefacts` |
+|---|---|---|---|
+| **When** | Before anything is built | Over many sessions, against the live solution | Once, at the end |
+| **Direction** | **Writes** a design record | **Writes** the run record | **Reads** it |
+| **Touches** | The canvas, live research | MCP tools, the canvas | Python, the filesystem |
+| **Rerun cost** | Cheap — re-export the spec | Expensive — it is the assessment | Cheap — rebuild ten times while fixing a layout gate |
 
 Claude Code loads a skill's **entire** `SKILL.md` the moment it triggers. Merged, that is
-1,022 lines, so every scoring turn would carry build mechanics it cannot use yet, and every
-rebuild would drag along a canvas it no longer needs.
+1,227 lines, so every scoring turn would carry build mechanics it cannot use yet, every
+rebuild would drag along a canvas it no longer needs, and a design session would carry both.
 
-**Two skills. One plugin. One install.** And they are wired in both directions — `/harness-eval`
-ends by handing over, and the scoring skill states where it stops. Neither can leave you
-stranded not knowing the other half exists.
+**Three skills. One plugin. One install.** And they are wired to each other —
+`/design-my-pipeline` ends by pointing at `/harness-eval`, `/harness-eval` hands over to
+`/health-check-artefacts`, and each states where it stops. None can leave you stranded not
+knowing the rest exists.
 
 </details>
 
 <details>
-<summary><b>The MCP tools</b> — 8 tools, one fixed JSON shape</summary>
+<summary><b>The MCP tools</b> — 16 tools, one fixed JSON shape</summary>
 
 <br>
 
 The point of putting this behind an MCP server rather than leaving it as prose: **two
 different people assessing two different apps produce directly comparable output.**
 
+**Assessing something that exists**
+
 | Tool | Purpose |
 |---|---|
 | `list_canvas` | The full canvas — 23 dimensions with per-level L1–L5 text, evidence-to-request, standards crosswalk, clusters, ladder, gate flags, verdict/severity/complexity/status definitions, governance metrics, method, glossary. |
 | `start_run` | Opens an evaluation run for one app and version. |
+| `set_engagement_profile` | Autonomy class, agency scope, consequence tier and access tier — this is what sets the target level on every dimension. |
 | `record_score` | One dimension: level, confidence (`Confirmed`/`Plausible`/`Not assessed`), evidence, note, recommendation. |
 | `record_finding` | One finding in Description/Note/Recommendation form, with severity, complexity and gate flag. `Closed` requires evidence; `Accepted Risk` requires an owner **and** a review date. |
 | `list_findings` | Findings for a run, filterable by dimension or status. |
@@ -521,8 +571,21 @@ different people assessing two different apps produce directly comparable output
 | `export_markdown` | Renders the run as a Markdown report on disk. |
 | `list_runs` | Every run recorded so far — this is what makes resume work. |
 
-Each run is one JSON file under `${CLAUDE_PLUGIN_DATA}/runs/<run_id>.json`, so scores
-survive plugin updates.
+**Designing something that does not exist yet**
+
+| Tool | Purpose |
+|---|---|
+| `start_design` | Opens — or resumes — a design for one pipeline. |
+| `set_design_profile` | The same profile vocabulary, asked in the future tense. Returns the bar **and** the emphasis map: per dimension, how hard to go and why. |
+| `record_design_decision` | One section of the spec, as prose. Refuses the two derived sections, and refuses an empty body. |
+| `record_open_decision` | Something deliberately left open, with the user's name on it, rather than a default with ours. |
+| `get_design` | Progress, the bar, the emphasis map, and what is still missing. |
+| `export_spec` | Renders `PIPELINE-SPEC.md`, and reports `complete: false` while any required section is unfilled. |
+| `list_designs` | Every design recorded so far. |
+
+Each run is one JSON file under `${CLAUDE_PLUGIN_DATA}/runs/<run_id>.json` and each design
+one under `designs/`, so both survive plugin updates. **Separate directories on purpose** —
+a design is not a half-finished assessment and must never be read as one.
 
 </details>
 
@@ -675,26 +738,33 @@ agentic-harness-eval/
     ├── requirements.txt                python-docx — the Word half only
     │
     ├── commands/
+    │   ├── design-my-pipeline.md       /design-my-pipeline
     │   ├── harness-eval.md             /harness-eval
     │   └── health-check-artefacts.md   /health-check-artefacts
     │
     ├── skills/
+    │   ├── design-agentic-pipeline/         design it
     │   ├── evaluate-agentic-maturity/       score it
     │   └── produce-health-check-artefacts/  build it
     │
     ├── server/
     │   ├── canvas.json                 THE CANVAS — 23 dimensions, 8 gates
-    │   └── server.py                   MCP server, stdio, 8 tools
+    │   └── server.py                   MCP server, stdio, 16 tools
     │
     ├── engine/
     │   ├── build_all.py                entry point, enforces build order
     │   ├── gen_report.py  build_docx.py
     │   ├── gen_deck.py    deck_theme.py  diagrams.py
-    │   ├── verify.py                   THE GATE — 104 checks, exits non-zero
+    │   ├── verify.py                   THE GATE — 105 checks, exits non-zero
     │   ├── contract.py                 what the engine needs from a content pack
     │   ├── deck_audit.py               the visual review, carried inside the deck
     │   ├── canvas.py                   THE BAR — the one answer to "what level
     │   │                               does this dimension have to reach"
+    │   ├── designspec.py               the design read of that same bar: which
+    │   │                               dimensions are load-bearing for a system
+    │   │                               not built yet, and its acceptance criteria
+    │   ├── gen_spec.py                 renders PIPELINE-SPEC.md, and refuses to
+    │   │                               call an unfinished one finished
     │   ├── outcomes.py                 the five gate states and the evidence
     │   │                               grades, derived and never stored
     │   ├── refdata.py  reference/      dated reference data, every file carrying

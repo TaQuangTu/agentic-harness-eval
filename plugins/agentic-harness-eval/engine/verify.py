@@ -1055,6 +1055,29 @@ def main():
               not _broken,
               "%d broken link(s): %s" % (len(_broken), "; ".join(_broken[:5])))
 
+        # Third of the same class, and the one that proved the class is real:
+        # the README advertised 8 tools while the server defined 9, because
+        # set_engagement_profile was added and the prose was not. A reader
+        # deciding whether to adopt this counts the tools in the table. The
+        # table is also the only place each tool's purpose is written down, so
+        # a tool missing from it is a tool nobody knows exists.
+        _server = os.path.join(os.path.dirname(config.ENGINE_DIR), "server",
+                               "server.py")
+        with open(_server, encoding="utf-8") as _h:
+            _tools = set(re.findall(r"@mcp\.tool\(\)\s*\ndef\s+(\w+)",
+                                    _h.read()))
+        _documented = set(re.findall(r"^\|\s*`(\w+)`\s*\|", _rm, re.M))
+        _undocumented = sorted(_tools - _documented)
+        _claim = re.search(r"The MCP tools</b>\s*\W+\s*(\d+)\s+tools", _rm)
+        _n = int(_claim.group(1)) if _claim else -1
+        check("the README documents every MCP tool the server exposes",
+              not _undocumented and _n == len(_tools),
+              "the server exposes %d tools and the README advertises %s%s. "
+              "The table is the only place a tool's purpose is written down."
+              % (len(_tools), _n if _n >= 0 else "no number",
+                 ", missing: " + ", ".join(_undocumented)
+                 if _undocumented else ""))
+
         # +1 for this check itself, which is the last one appended.
         _total = len(RESULTS) + 1
         _claimed = sorted({int(m) for m in re.findall(

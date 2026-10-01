@@ -12,6 +12,19 @@ import re
 HERE = os.path.dirname(os.path.abspath(__file__))
 CANVAS = os.path.join(HERE, os.pardir, "plugins", "agentic-harness-eval",
                       "server", "canvas.json")
+README = os.path.join(HERE, os.pardir, "README.md")
+
+
+def check_count():
+    """How many checks the gate runs, read from the one place that is policed.
+
+    This frame said 67 while the README said 104 -- a number about the repo,
+    drawn into a picture, with nothing holding the two together. verify.py
+    gates the README's figure against a live count, so the README badge is the
+    nearest thing to a source of truth a static SVG can read.
+    """
+    with open(README, encoding="utf-8") as h:
+        return re.search(r"consistency_checks-(\d+)-", h.read()).group(1)
 
 FONT = ("-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,"
         "'Helvetica Neue',Arial,sans-serif")
@@ -243,7 +256,7 @@ def pipeline():
 
     b.append(rect(48, 322, 780, 78, "#160E22", MED, 14, 1.6))
     b.append(txt(72, 352, "verify.py", 16, MED, "700", font=MONO))
-    b.append(txt(72, 378, "67 consistency checks", 12.5, MUTE))
+    b.append(txt(72, 378, "%s consistency checks" % check_count(), 12.5, MUTE))
     b.append(txt(260, 352,
                  "Severity totals must agree across the record, the report "
                  "and the deck.", 13, INK))

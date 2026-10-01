@@ -18,6 +18,8 @@ content/
 content-*/
 !content-template/
 runs/
+designs/
+PIPELINE-SPEC.md
 
 # Built artefacts. `out-*/` for the same reason as `content-*/`: --out takes any
 # directory, an operator building two engagements side by side names them, and a
