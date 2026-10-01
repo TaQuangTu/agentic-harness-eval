@@ -1,11 +1,18 @@
 {
   "name": "agentic-harness-eval",
   "displayName": "Agentic Harness Evaluation",
-  "version": "1.4.0",
-  "description": "Score any AI/agentic application against a 23-dimension, 4-cluster, 5-level maturity canvas (Foundation, Governance, Delivery, Outcomes & Learning), with 8 go-live gates. Every dimension carries full L1-L5 text, evidence-to-request, and a standards crosswalk (Harness Model, Orchestration Design Canvas, OWASP Agentic Top 10). Records scores and findings through MCP tools and exports a structured, consistent report with a rule-based go-live verdict. Then turns that run record into the two client-facing deliverables -- a Word report and a single-file HTML scroll story -- generated from one source of truth behind a consistency gate, so the two cannot disagree about a number.",
+  "version": "1.5.0",
+  "description": "Design, then score, agentic solutions against a 23-dimension, 4-cluster, 5-level maturity canvas with 8 go-live gates. /design-my-pipeline walks you through designing a pipeline and exports PIPELINE-SPEC.md, a self-contained build brief a fresh Claude Code session can build from, with its acceptance criteria derived from the canvas at the bar the design sets. /harness-eval then scores what got built against that same canvas, and /health-check-artefacts turns the run record into a Word report and a single-file HTML scroll story, generated from one source of truth behind a consistency gate so the two cannot disagree about a number. Every dimension carries full L1-L5 text, evidence-to-request, and a standards crosswalk (Harness Model, Orchestration Design Canvas, OWASP Agentic Top 10).",
   "author": {
     "name": "PhoenixDX"
   },
-  "keywords": ["agentic", "ai-maturity", "health-check", "governance", "mcp"],
+  "keywords": [
+    "agentic",
+    "ai-maturity",
+    "health-check",
+    "governance",
+    "mcp",
+    "pipeline-design"
+  ],
   "license": "UNLICENSED"
 }

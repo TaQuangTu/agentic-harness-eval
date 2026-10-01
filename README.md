@@ -9,7 +9,7 @@
 ![Python](https://img.shields.io/badge/python-3.11+-3776AB?style=flat-square)
 ![Commands](https://img.shields.io/badge/slash_commands-3-1F883D?style=flat-square)
 ![Skills](https://img.shields.io/badge/skills-3-1F883D?style=flat-square)
-![Gate checks](https://img.shields.io/badge/consistency_checks-105-FFCC2C?style=flat-square)
+![Gate checks](https://img.shields.io/badge/consistency_checks-107-FFCC2C?style=flat-square)
 ![OWASP](https://img.shields.io/badge/OWASP-ASI01–ASI10-000000?style=flat-square)
 
 <br>
@@ -45,7 +45,7 @@ Two failure modes this is built against:
 
 ## How it works — the whole thing in one picture
 
-<img src="assets/pipeline.svg" alt="The solution feeds /harness-eval, which writes one JSON run record. /health-check-artefacts reads that record and builds the Word report and the HTML scroll story. verify.py runs 105 consistency checks and fails the build on any mismatch." width="100%">
+<img src="assets/pipeline.svg" alt="The solution feeds /harness-eval, which writes one JSON run record. /health-check-artefacts reads that record and builds the Word report and the HTML scroll story. verify.py runs 107 consistency checks and fails the build on any mismatch." width="100%">
 
 <details>
 <summary>Same pipeline as a flowchart, if you prefer it that way</summary>
@@ -74,7 +74,7 @@ flowchart LR
 
     G["<b>Word report</b><br/>.docx"]
     H["<b>Scroll story</b><br/>single-file .html"]
-    I{{"<b>verify.py</b><br/>105 consistency checks"}}
+    I{{"<b>verify.py</b><br/>107 consistency checks"}}
 
     A --> S1
     S1 -- "MCP tools write" --> D
@@ -333,18 +333,52 @@ flowchart LR
 
 ## Install
 
+In an ordinary terminal — **not** inside a Claude Code session — paste this one line:
+
 ```
-/plugin marketplace add Phoenix-DX/agentic-harness-eval
-/plugin install agentic-harness-eval@phoenixdx-agentic-plugins
+claude plugin marketplace add Phoenix-DX/agentic-harness-eval && claude plugin install agentic-harness-eval@phoenixdx-agentic-plugins
 ```
+
+Then start `claude`. The three commands are there.
 
 > [!IMPORTANT]
-> **Restart Claude Code after installing.** MCP servers attach only at session start, so
-> the tools are not live in the session you installed from. Run `/mcp` to check. The
-> command detects this and says so plainly rather than failing with a confusing symptom.
+> **Run it from the terminal, not from inside Claude Code.** The slash form,
+> `/plugin marketplace add`, opens a dialog when it is given no argument — and a second line
+> pasted behind it is read as the answer to that dialog, which then fails with a confusing
+> message about GitHub shorthand. The terminal form takes its argument inline and cannot
+> prompt. If you are already in a session, run the two `/plugin …` commands **one at a
+> time**, waiting for the first to finish.
+
+> [!NOTE]
+> **MCP servers attach only at session start**, so the tools are not live in a session that
+> was already open. Start Claude Code after installing and run `/mcp` to confirm
+> `agentic-harness-eval` is listed. The commands detect this and say so plainly rather than
+> failing with a confusing symptom.
 
 Requires [`uv`](https://docs.astral.sh/uv/) on the machine running Claude Code. The MCP
-server runs via `uv run --with mcp …` — no manual `pip install`.
+server runs via `uv run --with mcp …` — no manual `pip install`, and no system Python.
+
+If you installed from a local folder (`./` rather than a GitHub repo), **that folder is the
+plugin**: Claude Code runs the server out of it rather than from a copy. Put it somewhere it
+can stay. `claude mcp list` shows the exact path it resolved, and whether it connected.
+
+<details>
+<summary><b>Claude desktop app</b> — same one line, run from a terminal</summary>
+
+<br>
+
+The desktop app and the CLI **share one plugin configuration**, so a plugin installed from a
+terminal is immediately available in the app.
+
+1. Run the one line above in a terminal.
+2. Restart the desktop app.
+3. The three commands appear in the app's slash menu, and the plugin shows under the **+**
+   button next to the prompt box → **Plugins**.
+
+The **+** → **Plugins** → **Add plugin** browser only lists plugins from marketplaces you
+have already configured, so the terminal step above is what makes this one appear.
+
+</details>
 
 <br>
 
@@ -755,7 +789,7 @@ agentic-harness-eval/
     │   ├── build_all.py                entry point, enforces build order
     │   ├── gen_report.py  build_docx.py
     │   ├── gen_deck.py    deck_theme.py  diagrams.py
-    │   ├── verify.py                   THE GATE — 105 checks, exits non-zero
+    │   ├── verify.py                   THE GATE — 107 checks, exits non-zero
     │   ├── contract.py                 what the engine needs from a content pack
     │   ├── deck_audit.py               the visual review, carried inside the deck
     │   ├── canvas.py                   THE BAR — the one answer to "what level

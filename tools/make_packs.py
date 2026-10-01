@@ -26,6 +26,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -58,16 +59,29 @@ def is_external(rel):
     return (rel not in EXTERNAL_EXCLUDE
             and not any(rel.startswith(t) for t in EXTERNAL_EXCLUDE_TREES))
 
-# A client cannot reach the private GitHub marketplace, so the one install
-# line differs. Asserted rather than assumed: if the README is reworded and
-# this stops matching, the build fails instead of shipping a client a URL
-# that 404s for them.
-_INSTALL_FROM = "```\n/plugin marketplace add Phoenix-DX/agentic-harness-eval\n"
+# A client cannot reach the private GitHub marketplace, so the marketplace
+# argument differs: they add the unpacked folder itself. Asserted rather than
+# assumed -- if the README is reworded and this stops matching, the build fails
+# instead of shipping a client a URL that 404s for them.
+#
+# Everything else about the install is deliberately identical, including the
+# warning not to run it inside a session. The first client to test this pasted
+# both slash commands at once, `/plugin marketplace add` opened its dialog and
+# read the second line as the answer, and the install failed on a message about
+# GitHub shorthand that had nothing to do with what they had done wrong.
+_INSTALL_FROM = (
+    "In an ordinary terminal \u2014 **not** inside a Claude Code session "
+    "\u2014 paste this one line:\n\n"
+    "```\nclaude plugin marketplace add Phoenix-DX/agentic-harness-eval && "
+    "claude plugin install agentic-harness-eval@phoenixdx-agentic-plugins\n")
 _INSTALL_TO = (
-    "Unpack this archive anywhere, then point Claude Code at the directory "
-    "you unpacked it\ninto \u2014 the one holding "
-    "`.claude-plugin/marketplace.json`:\n\n"
-    "```\n/plugin marketplace add /path/to/agentic-harness-eval\n")
+    "Unpack the archive anywhere. It expands to a folder called "
+    "`agentic-harness-eval`\n\u2014 the one holding "
+    "`.claude-plugin/marketplace.json`. In an ordinary terminal \u2014 **not**"
+    "\ninside a Claude Code session \u2014 `cd` into that folder and paste "
+    "this one line:\n\n"
+    "```\nclaude plugin marketplace add ./ && "
+    "claude plugin install agentic-harness-eval@phoenixdx-agentic-plugins\n")
 
 
 def tracked():
@@ -109,31 +123,50 @@ def check_no_links_into_excluded(paths, dest):
               "contents pointing at a withheld page reads as a broken repo.")
 
 
-def build(name, out_dir, paths, transform=None, overrides=()):
-    dest = os.path.join(out_dir, name)
-    if os.path.isdir(dest):
-        shutil.rmtree(dest)
-    for rel in paths:
-        target = os.path.join(dest, rel)
-        os.makedirs(os.path.dirname(target), exist_ok=True)
-        shutil.copy2(os.path.join(REPO, rel), target)
-    for rel in overrides:
-        shutil.copy2(os.path.join(OVERRIDES, rel), os.path.join(dest, rel))
-    if transform:
-        transform(dest, paths)
-    archive = dest + ".zip"
-    if os.path.exists(archive):
-        os.remove(archive)
-    with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
-        for base, _, files in os.walk(dest):
-            for f in files:
-                full = os.path.join(base, f)
-                z.write(full, os.path.join(
-                    name, os.path.relpath(full, dest)))
-    print("%-28s %4d files  %7.1f KB"
+def build(name, out_dir, paths, transform=None, overrides=(), root=None):
+    """`name` distinguishes the two archives; `root` is the folder a recipient
+    ends up with after unpacking.
+
+    They differ on purpose. The README tells a client to point Claude Code at
+    the directory holding `.claude-plugin/marketplace.json` and shows the path
+    ending `agentic-harness-eval` -- so that is what unpacking has to produce.
+    An archive that expands to `ahe-external/` makes the first instruction in
+    the document wrong, which is a poor first thirty seconds for an instrument
+    whose whole claim is that it does not contradict itself.
+
+    The staging tree is built in a temp directory and deleted. An earlier
+    version staged beside the archives, and the first person to test the client
+    pack opened Claude Code in the *staging* copy rather than unpacking the zip
+    -- which also meant the build could not re-run while their session held the
+    directory open. Only the two zips belong in the output folder.
+    """
+    root = root or name
+    stage = tempfile.mkdtemp(prefix="ahe-pack-")
+    dest = os.path.join(stage, name)
+    try:
+        for rel in paths:
+            target = os.path.join(dest, rel)
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            shutil.copy2(os.path.join(REPO, rel), target)
+        for rel in overrides:
+            shutil.copy2(os.path.join(OVERRIDES, rel), os.path.join(dest, rel))
+        if transform:
+            transform(dest, paths)
+        archive = os.path.join(out_dir, name + ".zip")
+        if os.path.exists(archive):
+            os.remove(archive)
+        with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
+            for base, _, files in os.walk(dest):
+                for f in files:
+                    full = os.path.join(base, f)
+                    z.write(full, os.path.join(
+                        root, os.path.relpath(full, dest)))
+    finally:
+        shutil.rmtree(stage, ignore_errors=True)
+    print("%-36s %4d files  %7.1f KB"
           % (os.path.basename(archive), len(paths) + len(overrides),
              os.path.getsize(archive) / 1024.0))
-    return dest
+    return archive
 
 
 def main():
@@ -141,7 +174,8 @@ def main():
     os.makedirs(out_dir, exist_ok=True)
     paths = tracked()
 
-    build("agentic-harness-eval", out_dir, paths)
+    build("agentic-harness-eval-internal", out_dir, paths,
+          root="agentic-harness-eval")
 
     # An exclusion that matches nothing is the dangerous kind: it reads as a
     # file being withheld while the file ships under its real name.
@@ -163,7 +197,8 @@ def main():
             h.write(external_readme(body))
         check_no_links_into_excluded(kept, dest)
 
-    build("ahe-external", out_dir, ext_paths, _transform, overrides)
+    build("agentic-harness-eval-client", out_dir, ext_paths, _transform,
+          overrides, root="agentic-harness-eval")
     print("\nwithheld from the client pack:")
     for p, why in sorted(EXTERNAL_EXCLUDE.items()):
         print("  %-56s %s" % (p, why))

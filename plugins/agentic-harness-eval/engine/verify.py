@@ -14,6 +14,7 @@ import fnmatch
 import json
 import os
 import re
+import subprocess
 import sys
 import zipfile
 
@@ -1068,11 +1069,12 @@ def main():
         # deciding whether to adopt this counts the tools in the table. The
         # table is also the only place each tool's purpose is written down, so
         # a tool missing from it is a tool nobody knows exists.
-        _server = os.path.join(os.path.dirname(config.ENGINE_DIR), "server",
-                               "server.py")
+        _plugin = os.path.dirname(config.ENGINE_DIR)
+        _server = os.path.join(_plugin, "server", "server.py")
         with open(_server, encoding="utf-8") as _h:
-            _tools = set(re.findall(r"@mcp\.tool\(\)\s*\ndef\s+(\w+)",
-                                    _h.read()))
+            _server_src = _h.read()
+        _tools = set(re.findall(r"@mcp\.tool\(\)\s*\ndef\s+(\w+)",
+                                _server_src))
         _documented = set(re.findall(r"^\|\s*`(\w+)`\s*\|", _rm, re.M))
         _undocumented = sorted(_tools - _documented)
         _claim = re.search(r"The MCP tools</b>\s*\W+\s*(\d+)\s+tools", _rm)
@@ -1084,6 +1086,55 @@ def main():
               % (len(_tools), _n if _n >= 0 else "no number",
                  ", missing: " + ", ".join(_undocumented)
                  if _undocumented else ""))
+
+        # Every store the server can be pointed at has to be pointed somewhere
+        # durable, or it falls back to a path inside the installed plugin and
+        # the next plugin update destroys it. AHE_DESIGN_DIR shipped unset for
+        # exactly that reason: the server grew a second store, .mcp.json did
+        # not follow, and the README went on claiming both survive updates.
+        # Silent until a client loses a design they spent an afternoon on.
+        with open(os.path.join(_plugin, ".mcp.json"), encoding="utf-8") as _h:
+            _mcp = _h.read()
+        _wanted = set(re.findall(r'environ\.get\(\s*"(AHE_\w*DIR)"',
+                                 _server_src))
+        _unset = sorted(v for v in _wanted if '"%s"' % v not in _mcp)
+        check("every store the server keeps is placed where a plugin update "
+              "cannot delete it",
+              not _unset,
+              "%s is read by server.py and not set in .mcp.json, so it falls "
+              "back to a directory inside the plugin, which the next update "
+              "replaces. Point it at ${CLAUDE_PLUGIN_DATA}."
+              % ", ".join(_unset))
+
+        # The command in .mcp.json is the one thing in this repo no amount of
+        # reading can verify: it is handed to a different program, on someone
+        # else's machine, in a shell we never see. It shipped naming `python3`,
+        # which does not exist on Windows. The plugin installed, reported
+        # success, and had no tools -- the failure surfaced as "the tools are
+        # missing" with nothing pointing at the cause. So this check does not
+        # inspect the command. It runs it, and requires the server to answer an
+        # MCP initialize. Costs a few seconds; it is the only check here that
+        # tests the claim the README actually makes to a new installer.
+        _cfg = json.loads(_mcp)["mcpServers"]["agentic-harness-eval"]
+        _cmd = [_cfg["command"]] + [
+            a.replace("${CLAUDE_PLUGIN_ROOT}", _plugin) for a in _cfg["args"]]
+        _hello = json.dumps({
+            "jsonrpc": "2.0", "id": 1, "method": "initialize",
+            "params": {"protocolVersion": "2024-11-05", "capabilities": {},
+                       "clientInfo": {"name": "verify", "version": "1"}}})
+        try:
+            _out = subprocess.run(_cmd, input=_hello + "\n", timeout=300,
+                                  capture_output=True, text=True).stdout
+            _spoke = '"serverInfo"' in _out
+            _said = (_out.strip().splitlines() or [""])[0][:200]
+        except Exception as _e:                      # noqa: BLE001
+            _spoke, _said = False, "%s: %s" % (type(_e).__name__, _e)
+        check("the MCP server command in .mcp.json actually starts a server",
+              _spoke,
+              "running `%s` did not answer an MCP initialize. It said: %s\n"
+              "    This is the command Claude Code runs after a successful "
+              "install, so a client would see a plugin that installed cleanly "
+              "and exposed no tools." % (" ".join(_cmd), _said or "nothing"))
 
         # +1 for this check itself, which is the last one appended.
         _total = len(RESULTS) + 1

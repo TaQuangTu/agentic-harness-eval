@@ -270,3 +270,43 @@ file fails it too.
 Measured on this build: six files withheld, and of the 64 shared paths exactly
 two differ — the root README's install block and `docs/vnext/README.md`. Nothing
 capability-bearing differs at all.
+
+## The install, as a client actually experiences it
+
+The first client to test the pack could not install it, and the repo had no way
+of knowing. Two independent defects, neither visible from inside this
+repository.
+
+**The README invited a single paste.** The two install commands sat in one
+fenced block. Pasted together into a session, `/plugin marketplace add` — given
+no inline argument — opened its "Add Marketplace" dialog, which then read the
+*second* line as the answer. The failure surfaced as a message about GitHub
+owner/repo shorthand, which had nothing to do with anything the client had done
+wrong. Install is now one terminal line with both arguments inline, so no
+dialog can open, and the document says plainly not to run it inside a session.
+
+**The MCP server could not start on Windows.** `.mcp.json` ran
+`uv run --with mcp … python3 …`, and there is no `python3` on a Windows PATH.
+The plugin installed, reported success, and exposed no tools. `uv` runs a `.py`
+file without being told an interpreter name, so the name is simply gone.
+
+That second one is the interesting failure. Every check in `verify.py` read
+something; none of them *ran* anything, and the one command in this repo that is
+handed to a different program on someone else's machine was the one nobody could
+check by reading. So check 107 spawns the command out of `.mcp.json`, with
+`${CLAUDE_PLUGIN_ROOT}` resolved, and requires an MCP `initialize` to come back.
+Negative-tested against the shipped defect: restoring `python3` fails it.
+
+Also: the pack build staged its trees beside the archives, and the client opened
+Claude Code in the *staging copy* rather than unpacking the zip — which also
+meant the build could not re-run while their session held the directory open.
+Staging moved to a temp directory. Only the two zips land in the output folder.
+
+Checked and rejected: shipping a `.claude/settings.json` carrying
+`extraKnownMarketplaces` and `enabledPlugins`, which would have made the install
+genuinely zero-command. Measured, in a trusted directory and in a fresh one, via
+the CLI and via a real session: the marketplace is not registered and the plugin
+does not load. `--plugin-dir` and a project-local `.claude/skills/` copy were
+tested too and do neither. One command is the platform floor, so the honest
+thing is one command that cannot go wrong rather than config that looks like it
+works.
