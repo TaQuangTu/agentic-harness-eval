@@ -1035,10 +1035,17 @@ def main():
         # contradict itself cannot ship a table of contents pointing at a file
         # that does not exist, and this is the cheapest class of defect there
         # is to gate.
+        # tools/external/ holds pages that replace a repo page inside the
+        # client pack, so their relative links resolve at the destination and
+        # not here. They are checked where they land: make_packs.py runs this
+        # same rule over the built pack, and verify.py runs inside it.
         _md = []
         for _base, _dirs, _files in os.walk(_repo):
             _dirs[:] = [d for d in _dirs
                         if d not in (".git", "__pycache__", "node_modules")]
+            if os.path.relpath(_base, _repo).replace("\\", "/").startswith(
+                    "tools/external"):
+                continue
             _md += [os.path.join(_base, f) for f in _files if f.endswith(".md")]
         _broken = []
         for _path in _md:

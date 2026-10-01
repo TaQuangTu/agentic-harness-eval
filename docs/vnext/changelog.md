@@ -198,3 +198,75 @@ skill explicitly forbids in client-facing language. Corrected. The same
 "PhoenixDX Audit Team" string survived in `.claude-plugin/marketplace.json`,
 missed because that file sits at the repo root rather than in the plugin.
 Corrected there too.
+
+---
+
+# The design half — `/design-my-pipeline`
+
+The health check scores something that exists. By the time it can, the decisions
+that set a solution's ceiling — what it is allowed to do, where the human sits,
+what an agent may touch — have already been made, usually without anyone naming
+them. The assessment can only report the consequence.
+
+`/design-my-pipeline` runs the same canvas forward and exports
+`PIPELINE-SPEC.md`, a self-contained build brief handed to a **fresh** Claude
+Code session. Fresh is the constraint the whole thing is designed against: that
+reader cannot ask a follow-up, will build exactly what the page says, and will
+quietly invent anything it leaves out.
+
+## Why it cannot disagree with the assessment
+
+The bar in the spec and the bar in the assessment are the same
+`canvas.target_level` call. Section 3 is the profile rendered; section 13 is the
+level definitions at that bar. `record_design_decision` refuses both — a
+hand-written section 13 would be a second copy of 115 level definitions, which
+is the drift the repo's first rule exists to stop.
+
+## Two failure modes it is built against
+
+**A questionnaire.** A fixed list of forty questions asked of everyone means a
+nightly reconciliation batch and a customer-facing refund agent get the same
+questions, most irrelevant to each, and people start answering to get through
+it. So `designspec.emphasis()` derives per-dimension depth from the profile:
+`deep` gets real questions, `light` gets one, `confirm` means ask once whether
+the dimension applies at all. All 23 are always accounted for — never a subset.
+
+**A complete-looking document half of which is our suggestions.** `REQUIRED`
+sections, a warning banner naming each gap, in-place `NOT CAPTURED` markers,
+`export_spec` reporting `complete: false`, and an empty body refused rather than
+stored. Anything the user did not decide becomes an open decision carrying their
+name, not a default carrying ours.
+
+## Found while rendering real output
+
+`_DEEPEN` keyed d10 on `autonomy`; the profile stores `autonomy_class_observed`.
+The one dimension about human decision rights silently never deepened — a typo
+in a key reads exactly like "this does not apply". It was invisible to the tests
+because every assertion was about dimensions that *did* deepen. Now tested
+against the profile's actual keys, for every fact in both maps.
+
+## Three numbers about the repo, kept by hand in prose
+
+The README advertised 8 MCP tools against a server defining 9: `set_engagement_profile`
+was added and the table was not, and that table is the only place a tool's
+purpose is written down. The pipeline SVG carried a hardcoded `67 consistency
+checks` against a README saying 104. Both now derive. This is the third time
+this class has gone stale — after the check count and the merged-skill line
+count — so `verify.py` gates the tool table too.
+
+## The two distributions
+
+Both packs were assembled by hand once, and the result was the defect this repo
+exists to resent: the gap map documenting two canvas defects shipped only
+internally, while `canvas.json` carrying them shipped to clients.
+
+`tools/make_packs.py` now builds both from `git ls-files` — not a filesystem
+walk, because content packs, run records, built reports and design records are
+gitignored precisely because they are client material. The client pack is a
+**named subtraction**: every withheld file carries its reason, an exclusion that
+matches nothing fails the build, and a link from a shared page into a withheld
+file fails it too.
+
+Measured on this build: six files withheld, and of the 64 shared paths exactly
+two differ — the root README's install block and `docs/vnext/README.md`. Nothing
+capability-bearing differs at all.

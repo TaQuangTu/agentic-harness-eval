@@ -781,6 +781,11 @@ agentic-harness-eval/
         └── report_template.docx
 ```
 
+Plus `tools/make_packs.py` at the repo root, which builds both distributions from
+`git ls-files`. The client pack is a **named subtraction** from this tree, never a second
+tree kept in step by hand — every withheld file carries its reason, an exclusion matching
+nothing fails the build, and so does a link from a shared page into a file we withheld.
+
 > [!NOTE]
 > `content-*/` is gitignored, with `!content-template/` as the single exception. That is
 > deliberate and structural: `content-<client>/` is exactly where a consultant puts a
