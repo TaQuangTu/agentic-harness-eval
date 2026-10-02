@@ -1141,6 +1141,41 @@ def main():
               "docs/vnext/current-canvas.md %s. Run: python "
               "engine/gen_canvas_docs.py" % _stale)
 
+        # The README's pictures, held to the canvas the same way the prose is.
+        # They are generated from canvas.json and then committed, which makes
+        # them the one artefact in the repo that can go stale without anything
+        # reading differently -- nobody diffs an SVG, and a renamed dimension
+        # would sit there animating its old name on the front page. The
+        # generator's own `check_count` docstring records the last time this
+        # happened: a frame saying 67 beside a README saying 104.
+        #
+        # Rendered and compared, never written, so the gate reports the drift
+        # rather than quietly repairing it. Newlines are normalised because a
+        # Windows checkout stores LF and hands back CRLF, which is a
+        # difference in the file and not in the picture.
+        _assets = os.path.join(_repo, "assets", "make_assets.py")
+        if os.path.isfile(_assets):
+            import importlib.util
+            _spec = importlib.util.spec_from_file_location("make_assets",
+                                                           _assets)
+            _mk = importlib.util.module_from_spec(_spec)
+            _spec.loader.exec_module(_mk)
+            _drifted = []
+            for _name, _svg in _mk.frames():
+                _p = os.path.join(_repo, "assets", _name)
+                if not os.path.isfile(_p):
+                    _drifted.append(_name + " (missing)")
+                    continue
+                with open(_p, encoding="utf-8") as _h:
+                    if _h.read().replace("\r\n", "\n") != _svg:
+                        _drifted.append(_name)
+            check("the README's generated frames match the canvas",
+                  not _drifted,
+                  "%s differ(s) from what assets/make_assets.py renders now. "
+                  "Run: python assets/make_assets.py -- and do not hand-edit "
+                  "the SVG, which is how the last one went stale."
+                  % ", ".join(_drifted))
+
         # Every relative link in our own markdown resolves. Found by hand:
         # docs/vnext/README.md linked criteria-classification.md, which was
         # never written. A repo whose selling point is that it cannot

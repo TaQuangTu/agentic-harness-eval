@@ -1,7 +1,10 @@
 """Generates the README's SVG frames.
 
-Static SVG only -- no script, no external font, no network reference -- so the
-frames render inside GitHub's <img> sanitiser and inside an offline clone.
+No script, no external font, no network reference -- so the frames render
+inside GitHub's <img> sanitiser and inside an offline clone. One frame
+(session.svg) animates, and does it with a declarative stylesheet for the
+same reason: a stylesheet is data, and `<img>` runs it where it would never
+run a script.
 Run from the repo root:  python assets/make_assets.py
 """
 import io
@@ -87,13 +90,21 @@ def wrap(s, width_px, size, ratio=0.54):
 
 
 def txt(x, y, s, size=14, fill=INK, weight="400", anchor="start",
-        font=FONT, spacing=None, opacity=None):
+        font=FONT, spacing=None, opacity=None, pre=False):
+    """`pre` keeps runs of spaces.
+
+    SVG collapses them like HTML does, which is invisible everywhere except
+    in monospace, where a run of spaces is how a column is made. Without it
+    `verdict         Not ready` renders as `verdict Not ready` and the
+    terminal frame loses the one thing that made it read as output.
+    """
     a = ' text-anchor="%s"' % anchor if anchor != "start" else ""
     ls = ' letter-spacing="%s"' % spacing if spacing else ""
     op = ' opacity="%s"' % opacity if opacity else ""
+    sp = ' xml:space="preserve"' if pre else ""
     return ('<text x="%s" y="%s" font-family="%s" font-size="%s" '
-            'font-weight="%s" fill="%s"%s%s%s>%s</text>'
-            % (x, y, font, size, weight, fill, a, ls, op, s))
+            'font-weight="%s" fill="%s"%s%s%s%s>%s</text>'
+            % (x, y, font, size, weight, fill, a, ls, op, sp, s))
 
 
 def rect(x, y, w, h, fill="none", stroke=None, rx=0, sw=1, opacity=None):
@@ -600,19 +611,150 @@ def chain():
     return frame(W, H, "\n".join(b))
 
 
+# ------------------------------------------------------------- 9. session
+def session(dims, verdicts):
+    """A replayed `/harness-eval` exchange, revealed line by line.
+
+    The README could describe what a run feels like in another paragraph, and
+    did. A reader deciding whether to install something wants to see it, and
+    the thing worth seeing is small and specific: one dimension, one answer
+    that sounds fine, and the tool recording a Critical anyway.
+
+    Two constraints shape how it is drawn.
+
+    **It degrades to the finished screen.** Every line is opaque by default
+    and the stylesheet is what hides it before its turn. So if the animation
+    does not run -- a viewer that strips `<style>`, a reader printing the
+    page -- the fallback is the whole session sitting there readable, not a
+    blank terminal. The alternative authoring (hidden by attribute, revealed
+    by CSS) fails to an empty rectangle, which is indistinguishable from a
+    broken file.
+
+    **The content is read from the canvas, not typed in here.** The dimension
+    name, the gate count and the verdict wording are the canvas's, so a
+    renamed dimension cannot leave a stale name animating on the front page.
+    That is the same defect this file's `check_count` already exists to stop,
+    and a picture nobody can diff is the easiest place for it to hide.
+    """
+    gates = [d for d in dims if d.get("gate")]
+    d12 = next(d for d in dims if d["id"] == 12)
+    verdict = next(v for v in verdicts if v.startswith("Not ready - rem"))
+
+    # (indent, text, colour, weight) -- a transcript, not a template.
+    L = [
+        (0, "> /harness-eval  Acme Claims Agent  v2.3", ACCENT, "600"),
+        (0, "", INK, "400"),
+        (0, "\u25cf start_evaluation", GREEN, "400"),
+        (34, "run acme-claims-agent-v2-3  \u00b7  resumable", DIM, "400"),
+        (0, "\u25cf list_canvas", GREEN, "400"),
+        (34, "%d dimensions  \u00b7  %d gates  \u00b7  the bar is L4"
+             % (len(dims), len(gates)), DIM, "400"),
+        (0, "", INK, "400"),
+        (0, "Gates first.  Dimension %d \u2014 %s"
+            % (d12["id"], d12["name"]), INK, "700"),
+        (0, "Can it take an action nobody can undo, and would anyone",
+            MUTE, "400"),
+        (0, "find out afterwards?", MUTE, "400"),
+        (0, "", INK, "400"),
+        (0, "> cancel_loan_application runs straight off a model turn.",
+            ACCENT, "600"),
+        (0, "  There is a line in the prompt telling it to confirm first.",
+            ACCENT, "600"),
+        (0, "", INK, "400"),
+        (0, "\u25cf score_dimension", GREEN, "400"),
+        (34, "L2  Stated \u2014 written down, nothing enforces it", MED, "600"),
+        (0, "\u25cf record_finding", GREEN, "400"),
+        (34, "Critical  \u00b7  gate  \u00b7  complexity Medium", CRIT, "700"),
+        (34, "Irreversible tool callable from one model turn.", MUTE, "400"),
+        (34, "Classify by side effect, gate it outside the model.  "
+             "L2 \u2192 L4", MUTE, "400"),
+        (0, "", INK, "400"),
+        (0, "\u25cf get_evaluation", GREEN, "400"),
+        (34, "gates at L4     7 / %d" % len(gates), INK, "600"),
+        (34, "verdict         %s" % verdict, CRIT, "700"),
+    ]
+
+    W, PAD, TOP, LH = 1180, 34, 96, 25
+    H = TOP + len(L) * LH + 108
+    step = 0.42                      # seconds between lines
+    hold = 4.0                       # pause on the finished screen
+    total = len(L) * step + hold
+
+    rules, b = [], []
+    b.append(rect(0, 0, W, H, "#0A0E24", rx=0))
+    b.append(rect(0, 0, W, 46, "#11173A"))
+    for i, col in enumerate((CRIT, MED, GREEN)):
+        b.append('<circle cx="%d" cy="23" r="6" fill="%s" opacity="0.9"/>'
+                 % (26 + i * 22, col))
+    b.append(txt(W / 2, 28, "acme-claims  \u2014  claude", 13, MUTE, "600",
+                 anchor="middle", font=MONO))
+    b.append(rect(0, 46, W, 1, "#26326B"))
+
+    for i, (indent, s, col, weight) in enumerate(L):
+        if not s:
+            continue
+        y = TOP + i * LH
+        at = (i * step) / total * 100.0
+        rules.append(
+            "@keyframes k%d{0%%,%.3f%%{opacity:0}%.3f%%,100%%{opacity:1}}"
+            ".k%d{animation:k%d %.2fs steps(1,end) infinite}"
+            % (i, at, at + 0.4, i, i, total))
+        b.append('<g class="k%d">%s</g>'
+                 % (i, txt(PAD + indent, y, esc(s), 14.5, col, weight,
+                           font=MONO, pre=True)))
+
+    cy = TOP + len(L) * LH + 4
+    rules.append(
+        "@keyframes cur{0%%,%.3f%%{opacity:0}%.3f%%,100%%{opacity:1}}"
+        ".cur{animation:cur %.2fs steps(1,end) infinite}"
+        % (len(L) * step / total * 100.0,
+           len(L) * step / total * 100.0 + 0.4, total))
+    rules.append("@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}"
+                 ".bl{animation:blink 1.1s steps(1,end) infinite}")
+    b.append('<g class="cur">%s<rect class="bl" x="%d" y="%d" width="9" '
+             'height="17" fill="%s"/></g>'
+             % (txt(PAD, cy, "&gt;", 14.5, ACCENT, "600", font=MONO),
+                PAD + 16, cy - 13, ACCENT))
+
+    b.append(rect(PAD, H - 56, W - 2 * PAD, 1, "#26326B"))
+    b.append(txt(PAD, H - 26,
+                 "One dimension, one answer that sounded fine, one Critical. "
+                 "No total, no score out of ten.", 13, DIM, font=FONT))
+
+    # The stylesheet hides; the markup shows. See the docstring.
+    style = "<style>\n%s\n</style>\n" % "\n".join(rules)
+    return ('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" '
+            'viewBox="0 0 %d %d" role="img">\n%s%s\n</svg>\n'
+            % (W, H, W, H, style, "\n".join(b)))
+
+
+def frames():
+    """Every frame, rendered but not written.
+
+    Separate from `main` so the gate can render them and compare, rather than
+    trusting that whoever last changed the canvas also remembered to run this
+    file. A picture is the one artefact nobody diffs.
+    """
+    c = json.load(io.open(CANVAS, encoding="utf-8"))
+    dims = c["dimensions"]
+    return [("hero.svg", hero()),
+            ("pipeline.svg", pipeline()),
+            ("ladder.svg", ladder(c["ladder"])),
+            ("clusters.svg", chain()),
+            ("board.svg", board(dims)),
+            ("gates.svg", gates(dims)),
+            ("verdict.svg", verdict(c["verdicts"])),
+            ("severity.svg", severity(c["severity_bands"])),
+            ("session.svg", session(dims, c["verdicts"]))]
+
+
 def main():
     c = json.load(io.open(CANVAS, encoding="utf-8"))
     dims = c["dimensions"]
     print("Building README frames from canvas.json (%d dimensions, %d gates)"
           % (len(dims), sum(1 for d in dims if d.get("gate"))))
-    write("hero.svg", hero())
-    write("pipeline.svg", pipeline())
-    write("ladder.svg", ladder(c["ladder"]))
-    write("clusters.svg", chain())
-    write("board.svg", board(dims))
-    write("gates.svg", gates(dims))
-    write("verdict.svg", verdict(c["verdicts"]))
-    write("severity.svg", severity(c["severity_bands"]))
+    for name, svg in frames():
+        write(name, svg)
 
 
 if __name__ == "__main__":

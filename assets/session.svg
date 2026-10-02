@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="804" viewBox="0 0 1180 804" role="img">
+<style>
+@keyframes k0{0%,0.000%{opacity:0}0.400%,100%{opacity:1}}.k0{animation:k0 14.08s steps(1,end) infinite}
+@keyframes k2{0%,5.966%{opacity:0}6.366%,100%{opacity:1}}.k2{animation:k2 14.08s steps(1,end) infinite}
+@keyframes k3{0%,8.949%{opacity:0}9.349%,100%{opacity:1}}.k3{animation:k3 14.08s steps(1,end) infinite}
+@keyframes k4{0%,11.932%{opacity:0}12.332%,100%{opacity:1}}.k4{animation:k4 14.08s steps(1,end) infinite}
+@keyframes k5{0%,14.915%{opacity:0}15.315%,100%{opacity:1}}.k5{animation:k5 14.08s steps(1,end) infinite}
+@keyframes k7{0%,20.881%{opacity:0}21.281%,100%{opacity:1}}.k7{animation:k7 14.08s steps(1,end) infinite}
+@keyframes k8{0%,23.864%{opacity:0}24.264%,100%{opacity:1}}.k8{animation:k8 14.08s steps(1,end) infinite}
+@keyframes k9{0%,26.847%{opacity:0}27.247%,100%{opacity:1}}.k9{animation:k9 14.08s steps(1,end) infinite}
+@keyframes k11{0%,32.812%{opacity:0}33.212%,100%{opacity:1}}.k11{animation:k11 14.08s steps(1,end) infinite}
+@keyframes k12{0%,35.795%{opacity:0}36.195%,100%{opacity:1}}.k12{animation:k12 14.08s steps(1,end) infinite}
+@keyframes k14{0%,41.761%{opacity:0}42.161%,100%{opacity:1}}.k14{animation:k14 14.08s steps(1,end) infinite}
+@keyframes k15{0%,44.744%{opacity:0}45.144%,100%{opacity:1}}.k15{animation:k15 14.08s steps(1,end) infinite}
+@keyframes k16{0%,47.727%{opacity:0}48.127%,100%{opacity:1}}.k16{animation:k16 14.08s steps(1,end) infinite}
+@keyframes k17{0%,50.710%{opacity:0}51.110%,100%{opacity:1}}.k17{animation:k17 14.08s steps(1,end) infinite}
+@keyframes k18{0%,53.693%{opacity:0}54.093%,100%{opacity:1}}.k18{animation:k18 14.08s steps(1,end) infinite}
+@keyframes k19{0%,56.676%{opacity:0}57.076%,100%{opacity:1}}.k19{animation:k19 14.08s steps(1,end) infinite}
+@keyframes k21{0%,62.642%{opacity:0}63.042%,100%{opacity:1}}.k21{animation:k21 14.08s steps(1,end) infinite}
+@keyframes k22{0%,65.625%{opacity:0}66.025%,100%{opacity:1}}.k22{animation:k22 14.08s steps(1,end) infinite}
+@keyframes k23{0%,68.608%{opacity:0}69.008%,100%{opacity:1}}.k23{animation:k23 14.08s steps(1,end) infinite}
+@keyframes cur{0%,71.591%{opacity:0}71.991%,100%{opacity:1}}.cur{animation:cur 14.08s steps(1,end) infinite}
+@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}.bl{animation:blink 1.1s steps(1,end) infinite}
+</style>
+<rect x="0" y="0" width="1180" height="804" rx="0" fill="#0A0E24"/>
+<rect x="0" y="0" width="1180" height="46" rx="0" fill="#11173A"/>
+<circle cx="26" cy="23" r="6" fill="#FF5A5F" opacity="0.9"/>
+<circle cx="48" cy="23" r="6" fill="#FFD93D" opacity="0.9"/>
+<circle cx="70" cy="23" r="6" fill="#3DDC84" opacity="0.9"/>
+<text x="590.0" y="28" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="13" font-weight="600" fill="#8D97B5" text-anchor="middle">acme-claims  —  claude</text>
+<rect x="0" y="46" width="1180" height="1" rx="0" fill="#26326B"/>
+<g class="k0"><text x="34" y="96" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="14.5" font-weight="600" fill="#84D3FF" xml:space="preserve">&gt; /harness-eval  Acme Claims Agent  v2.3</text></g>
+<g class="k2"><text x="34" y="146" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="14.5" font-weight="400" fill="#3DDC84" xml:space="preserve">● start_evaluation</text></g>
+<g class="k3"><text x="68" y="171" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="14.5" font-weight="400" fill="#5C6689" xml:space="preserve">run acme-claims-agent-v2-3  ·  resumable</text></g>
+<g class="k4"><text x="34" y="196" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="14.5" font-weight="400" fill="#3DDC84" xml:space="preserve">● list_canvas</text></g>
+<g class="k5"><text x="68" y="221" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="14.5" font-weight="400" fill="#5C6689" xml:space="preserve">23 dimensions  ·  8 gates  ·  the bar is L4</text></g>
+<g class="k7"><text x="34" y="271" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="14.5" font-weight="700" fill="#E9EDF7" xml:space="preserve">Gates first.  Dimension 12 — Tools/Integration Contracts &amp; AIBOM</text></g>
+<g class="k8"><text x="34" y="296" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="14.5" font-weight="400" fill="#8D97B5" xml:space="preserve">Can it take an action nobody can undo, and would anyone</text></g>
+<g class="k9"><text x="34" y="321" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="14.5" font-weight="400" fill="#8D97B5" xml:space="preserve">find out afterwards?</text></g>
+<g class="k11"><text x="34" y="371" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="14.5" font-weight="600" fill="#84D3FF" xml:space="preserve">&gt; cancel_loan_application runs straight off a model turn.</text></g>
+<g class="k12"><text x="34" y="396" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="14.5" font-weight="600" fill="#84D3FF" xml:space="preserve">  There is a line in the prompt telling it to confirm first.</text></g>
+<g class="k14"><text x="34" y="446" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="14.5" font-weight="400" fill="#3DDC84" xml:space="preserve">● score_dimension</text></g>
+<g class="k15"><text x="68" y="471" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="14.5" font-weight="600" fill="#FFD93D" xml:space="preserve">L2  Stated — written down, nothing enforces it</text></g>
+<g class="k16"><text x="34" y="496" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="14.5" font-weight="400" fill="#3DDC84" xml:space="preserve">● record_finding</text></g>
+<g class="k17"><text x="68" y="521" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="14.5" font-weight="700" fill="#FF5A5F" xml:space="preserve">Critical  ·  gate  ·  complexity Medium</text></g>
+<g class="k18"><text x="68" y="546" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="14.5" font-weight="400" fill="#8D97B5" xml:space="preserve">Irreversible tool callable from one model turn.</text></g>
+<g class="k19"><text x="68" y="571" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="14.5" font-weight="400" fill="#8D97B5" xml:space="preserve">Classify by side effect, gate it outside the model.  L2 → L4</text></g>
+<g class="k21"><text x="34" y="621" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="14.5" font-weight="400" fill="#3DDC84" xml:space="preserve">● get_evaluation</text></g>
+<g class="k22"><text x="68" y="646" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="14.5" font-weight="600" fill="#E9EDF7" xml:space="preserve">gates at L4     7 / 8</text></g>
+<g class="k23"><text x="68" y="671" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="14.5" font-weight="700" fill="#FF5A5F" xml:space="preserve">verdict         Not ready - remediable</text></g>
+<g class="cur"><text x="34" y="700" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace" font-size="14.5" font-weight="600" fill="#84D3FF">&gt;</text><rect class="bl" x="50" y="687" width="9" height="17" fill="#84D3FF"/></g>
+<rect x="34" y="748" width="1112" height="1" rx="0" fill="#26326B"/>
+<text x="34" y="778" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="13" font-weight="400" fill="#5C6689">One dimension, one answer that sounded fine, one Critical. No total, no score out of ten.</text>
+</svg>

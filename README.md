@@ -9,7 +9,7 @@
 ![Python](https://img.shields.io/badge/python-3.11+-3776AB?style=flat-square)
 ![Commands](https://img.shields.io/badge/slash_commands-3-1F883D?style=flat-square)
 ![Skills](https://img.shields.io/badge/skills-3-1F883D?style=flat-square)
-![Gate checks](https://img.shields.io/badge/consistency_checks-112-FFCC2C?style=flat-square)
+![Gate checks](https://img.shields.io/badge/consistency_checks-113-FFCC2C?style=flat-square)
 ![OWASP](https://img.shields.io/badge/OWASP-ASI01–ASI10-000000?style=flat-square)
 
 <br>
@@ -45,7 +45,7 @@ Two failure modes this is built against:
 
 ## How it works — the whole thing in one picture
 
-<img src="assets/pipeline.svg" alt="The solution feeds /harness-eval, which writes one JSON run record. /health-check-artefacts reads that record and builds the Word report and the HTML scroll story. verify.py runs 112 consistency checks and fails the build on any mismatch." width="100%">
+<img src="assets/pipeline.svg" alt="The solution feeds /harness-eval, which writes one JSON run record. /health-check-artefacts reads that record and builds the Word report and the HTML scroll story. verify.py runs 113 consistency checks and fails the build on any mismatch." width="100%">
 
 <details>
 <summary>Same pipeline as a flowchart, if you prefer it that way</summary>
@@ -74,7 +74,7 @@ flowchart LR
 
     G["<b>Word report</b><br/>.docx"]
     H["<b>Scroll story</b><br/>single-file .html"]
-    I{{"<b>verify.py</b><br/>112 consistency checks"}}
+    I{{"<b>verify.py</b><br/>113 consistency checks"}}
 
     A --> S1
     S1 -- "MCP tools write" --> D
@@ -434,6 +434,19 @@ The last two are one job in two halves and run in that order. The first is the s
 asked in the future tense, and closes the loop: **what the spec said it would be, measured
 against what got built.**
 
+<br>
+
+<img src="assets/session.svg" alt="A replayed /harness-eval session: the tool starts a run, pulls the canvas live, asks dimension 12 whether the agent can take an action nobody can undo, hears that the control is a line in the prompt, scores it L2, records a Critical gate finding, and returns the verdict Not ready - remediable." width="100%">
+
+<br>
+
+That is the whole shape of it. **An answer that sounds like a control — "there is a line in
+the prompt telling it to confirm" — is L2, not L4,** and on a gate dimension that is a
+Critical. No total, no score out of ten, no averaging it away against the fifteen things
+that are fine.
+
+<br>
+
 <table>
 <tr><th colspan="2">
 
@@ -444,28 +457,16 @@ against what got built.**
 
 **Designs. Writes `PIPELINE-SPEC.md` and `PIPELINE.html`.**
 
-A guided walkthrough that ends in a build brief a **fresh** Claude Code session can build
-from — purpose, outcomes, orchestration, decision rights, tools and MCP servers, knowledge,
+A guided walkthrough ending in a build brief a **fresh** Claude Code session can build from —
+purpose, outcomes, orchestration, decision rights, tools and MCP servers, knowledge,
 **agent architecture, every `SKILL.md` to be written, and the token budget**.
 
-It is not a questionnaire. The profile you give it — does it act, how far does it run, what
-does it cost when it is wrong — drives an **emphasis map** that decides which of the 23
-dimensions get real questions, which get one, and which get asked once whether they apply at
-all. Every pipeline is different, so no two walkthroughs are the same.
-
-The questions with a knowable answer set arrive as **popups with the consequence written
-beside each option**, drawn against an ASCII figure of where the design has got to. That is
-not polish: the vocabulary is fixed by the reference data, so a free-text answer has to be
-mapped back onto it, and the mapping is where a design silently becomes a different design.
-
-Section 3 (the bar) and section 13 (acceptance criteria) are **derived from the canvas**, by
-the same `target_level` function `/harness-eval` uses. The design and the later assessment
-cannot disagree about what L4 means.
-
-Anything you did not actually decide becomes an **open decision carrying your name**, not a
-sensible default carrying ours. `export_spec` reports `complete: false` until the required
-sections are genuinely filled, the spec prints a banner naming each gap, and the HTML draws
-every unfilled section as a **hole with a red dashed border** rather than leaving it blank.
+| | |
+|---|---|
+| **Not a questionnaire** | Your profile — does it act, how far does it run, what does it cost when it is wrong — drives an **emphasis map**: which of the 23 dimensions get real questions, which get one, which get asked only whether they apply at all. No two walkthroughs are the same. |
+| **Popups, not free text** | Questions with a knowable answer set arrive as options **with the consequence written beside each one**, drawn against an ASCII figure of the design so far. The vocabulary is fixed by the reference data, and mapping prose back onto it is where a design silently becomes a different design. |
+| **The bar is not retyped** | Section 3 and section 13 are derived from the canvas by the same `target_level` function `/harness-eval` uses. The design and the later assessment **cannot disagree about what L4 means.** |
+| **Gaps stay visible** | Anything you did not decide becomes an **open decision carrying your name**, not a default carrying ours. `export_spec` reports `complete: false`, the spec prints a banner naming each gap, and the HTML draws every unfilled section as a **hole with a red dashed border**. |
 
 </td></tr>
 </table>
@@ -920,7 +921,7 @@ agentic-harness-eval/
     │   ├── deck_shell.py               the scroll-story shell both decks share,
     │   │                               because the JS↔DOM contract is implicit
     │   │                               and a second copy fails silently
-    │   ├── verify.py                   THE GATE — 112 checks, exits non-zero
+    │   ├── verify.py                   THE GATE — 113 checks, exits non-zero
     │   ├── contract.py                 what the engine needs from a content pack
     │   ├── deck_audit.py               the visual review, carried inside the deck
     │   ├── canvas.py                   THE BAR — the one answer to "what level
