@@ -587,6 +587,50 @@ report.
 
 <br>
 
+### What they actually look like
+
+Everything above is a description. These are the real files, built by the commands in this
+repo from the content pack that ships with it — no mock-ups, nothing hand-drawn.
+
+<table>
+<tr><td width="50%">
+
+<img src="assets/screens/deck-gates.webp" alt="The eight gates frame of the assessment deck: a 4 of 8 headline above eight tiles, each naming a gate dimension with its measured level against the required L4, failures carrying a red bar and passes a green one." width="100%">
+
+**The deck — the eight gates.** The frame the whole assessment turns on. Four of eight passing
+is the headline, and each tile carries the measured level *against the bar* rather than on its
+own, because a level with no bar beside it cannot be read as pass or fail.
+
+</td><td width="50%">
+
+<img src="assets/screens/deck-cover.webp" alt="The assessment deck cover: the title Agentic Solution Health Check over the solution name, with four counters beneath reading 23 dimensions, 4 clusters, 8 go-live gates and 8 findings raised." width="100%">
+
+**The deck — the cover.** The counters are read from the run record, so the number of findings
+on the cover and the number in the register cannot disagree. `verify.py` fails the build if
+they do.
+
+</td></tr>
+<tr><td width="50%">
+
+<img src="assets/screens/pipeline-ladder.webp" alt="The pipeline walkthrough's autonomy ladder: four cards from Observes to Acts autonomously, with a YOU ARE HERE marker above the chosen Acts with approval card." width="100%">
+
+**The walkthrough — the autonomy ladder.** One answer sets the bar on all 8 gates and decides
+which of the 23 dimensions are load-bearing. It is drawn with the marker on it because this is
+the decision people most often make by accident.
+
+</td><td width="50%">
+
+<img src="assets/screens/pipeline-blast.webp" alt="The pipeline walkthrough's blast radius grid: agency scope along the x axis against consequence tier on the y, with the design's position ringed in one cell." width="100%">
+
+**The walkthrough — the blast radius.** Two axes rather than one: how far it runs alone,
+against what being wrong costs. Neither alone is the blast radius — a single wrong number in a
+report is not a crisis, and the same error running unattended for a week is.
+
+</td></tr>
+</table>
+
+<br>
+
 ---
 
 ## How it is built

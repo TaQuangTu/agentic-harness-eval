@@ -1159,20 +1159,33 @@ def main():
                     "tools/external"):
                 continue
             _md += [os.path.join(_base, f) for f in _files if f.endswith(".md")]
+        # Both syntaxes, because the README is mostly the other one. It uses
+        # raw <img src="..."> throughout -- GitHub needs the tag to set a
+        # width and to put two figures side by side in a table -- so matching
+        # only `](target)` left every picture on the front page ungated,
+        # including the seven generated SVGs. Renaming one asset would have
+        # broken the images silently: a missing SVG renders as alt text, which
+        # on a dark README looks close enough to deliberate that nobody files
+        # it. The cheapest class of defect to gate, missed on the most-read
+        # page in the repo.
         _broken = []
         for _path in _md:
             with open(_path, encoding="utf-8") as _h:
                 _body = _h.read()
-            for _target in re.findall(r"\]\(([^)#:\s]+)[^)]*\)", _body):
-                if _target.startswith(("#", "/", "http")):
+            _targets = (re.findall(r"\]\(([^)#:\s]+)[^)]*\)", _body)
+                        + re.findall(r"<img\b[^>]*\bsrc=[\"']([^\"'#]+)",
+                                     _body))
+            for _target in _targets:
+                if _target.startswith(("#", "/", "http", "data:")):
                     continue
                 if not os.path.exists(
                         os.path.join(os.path.dirname(_path), _target)):
                     _broken.append("%s -> %s"
                                    % (os.path.relpath(_path, _repo), _target))
-        check("every relative link in our own markdown resolves",
+        check("every relative link and image in our own markdown resolves",
               not _broken,
-              "%d broken link(s): %s" % (len(_broken), "; ".join(_broken[:5])))
+              "%d broken reference(s): %s"
+              % (len(_broken), "; ".join(_broken[:5])))
 
         # Third of the same class, and the one that proved the class is real:
         # the README advertised 8 tools while the server defined 9, because
