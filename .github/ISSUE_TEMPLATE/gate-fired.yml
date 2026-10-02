@@ -1,0 +1,37 @@
+name: A check fired and I think the check is wrong
+description: The consistency gate failed on something you believe is correct.
+labels: ["gate"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This template exists so that loosening a check is a conversation rather than a
+        quiet edit. A check that gets switched off the first time it fires never protected
+        anything. If the check is genuinely wrong we would rather fix it in the open.
+
+  - type: textarea
+    id: output
+    attributes:
+      label: The failing line
+      description: The `FAIL` line and its detail, verbatim.
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: why
+    attributes:
+      label: Why you believe the thing it is guarding is actually fine
+    validations:
+      required: true
+
+  - type: dropdown
+    id: ask
+    attributes:
+      label: What you think should happen
+      options:
+        - The check is testing the wrong thing and should be rewritten
+        - The check is right in general but has a legitimate exception
+        - I am not sure — I would like someone to look
+    validations:
+      required: true

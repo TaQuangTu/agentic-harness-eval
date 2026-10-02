@@ -1,0 +1,80 @@
+# The repo's own two rules, enforced on every push.
+#
+# "A number exists in exactly one place" and "when the gate fails, fix the
+# cause, never the check" are claims the README makes about this repository.
+# Until now they were true only on the machine of whoever last remembered to
+# run the build. A claim nobody checks is the thing this instrument exists to
+# find in other people's systems, so it is worth being held to here.
+#
+# Two jobs rather than one, because they fail for genuinely different reasons
+# and a single red X that could mean either is a worse signal than two.
+name: verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # A second push while the first is still running makes the first result
+  # stale, not interesting.
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: server tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      # Exactly the invocation the plugin's own README documents. If that
+      # command ever stops working, the docs are wrong and this should say so
+      # -- running something subtly different here would hide precisely the
+      # defect worth catching.
+      - name: Run the server tests
+        working-directory: plugins/agentic-harness-eval
+        env:
+          PYTHONIOENCODING: utf-8
+        run: uv run --with "mcp>=1.2.0,<2" python server/test_server.py
+
+  consistency:
+    name: consistency gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      # The full artefact build, ending in verify.py. It builds against
+      # content-template, the stub content pack that ships with the repo --
+      # never a real engagement, which is gitignored and could not be checked
+      # out here anyway.
+      - name: Build the artefacts and run the consistency gate
+        working-directory: plugins/agentic-harness-eval
+        env:
+          PYTHONIOENCODING: utf-8
+        run: >
+          uv run --with python-docx python engine/build_all.py
+          --content content-template --out ../../out
+
+      # The three distributions are rebuilt from `git ls-files`, so this also
+      # proves the pack build still agrees with the tree -- including the
+      # README check that stops us shipping an install instruction naming an
+      # archive nobody builds.
+      - name: Build the distributions
+        env:
+          PYTHONIOENCODING: utf-8
+        run: uv run python tools/make_packs.py "${{ runner.temp }}/dist"

@@ -57,6 +57,9 @@ EXTERNAL_EXCLUDE = {
         "the internal work-package history",
     "docs/vnext/research/PDX_Agentic_Harness_vNext_Build_Brief.md":
         "the methodology brief the instrument was built from",
+    "CONTRIBUTING.md":
+        "describes the client pack as a subtraction with a named list of "
+        "withheld files -- a recipient should not be told there is a list",
 }
 
 # Whole trees, same rule. tools/ is how the two packs get built, including the
@@ -64,6 +67,8 @@ EXTERNAL_EXCLUDE = {
 # subtraction itself.
 EXTERNAL_EXCLUDE_TREES = {
     "tools/": "the pack build, and the record of what is withheld",
+    ".github/": "CI and issue forms for developing the instrument, which do "
+                "nothing for someone running it",
 }
 
 

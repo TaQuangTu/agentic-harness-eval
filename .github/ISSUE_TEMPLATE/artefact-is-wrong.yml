@@ -1,0 +1,45 @@
+name: Something in a built artefact is wrong
+description: A number, a chart or a sentence in the report or the deck does not match reality.
+labels: ["artefact"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The whole design rests on a number existing in exactly one place, so the most
+        useful thing you can give us is **two places that disagree**. If you have only
+        one, say so — a single wrong number is still worth filing.
+
+  - type: textarea
+    id: disagreement
+    attributes:
+      label: What disagrees with what
+      description: Where you saw it, and what each one said.
+      placeholder: |
+        The deck's cluster page says 23 dimensions; the Word report's table lists 22 rows.
+    validations:
+      required: true
+
+  - type: textarea
+    id: command
+    attributes:
+      label: The command you ran
+      render: bash
+    validations:
+      required: true
+
+  - type: input
+    id: gate
+    attributes:
+      label: Did the consistency gate pass?
+      description: >
+        The last line of the build says how many checks passed. If it passed while
+        producing this, that is the more serious half of the bug.
+    validations:
+      required: true
+
+  - type: markdown
+    attributes:
+      value: |
+        **Please do not paste client content.** Redact it, or describe the shape of the
+        problem instead. Engagement material is gitignored for a reason and an issue
+        thread is not covered by it.
