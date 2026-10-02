@@ -34,6 +34,17 @@ REPO = os.path.dirname(HERE)
 OVERRIDES = os.path.join(HERE, "external")
 PLUGIN_DIR = "plugins/agentic-harness-eval/"
 
+# The archives are named for the *route*, not the audience. They used to be
+# named -internal, -client and -plugin, which reads as though -client is the
+# one to give a client -- and the first person to do that uploaded it to the
+# desktop app, which rejected it for having no manifest at its root. The name
+# was right about who it was for and silent about what to do with it, and the
+# thing it is silent about is the only thing the uploader cares about. Both
+# client-facing archives carry the same files; only the shape differs.
+PACK_UPLOAD = "agentic-harness-eval-desktop-upload"     # plugin archive
+PACK_TERMINAL = "agentic-harness-eval-terminal-install"  # marketplace archive
+PACK_INTERNAL = "agentic-harness-eval-internal"          # never send this one
+
 # Internal-only, and why. The rationale behind the instrument is how PhoenixDX
 # sells and defends it; the instrument itself is what a client runs.
 EXTERNAL_EXCLUDE = {
@@ -98,6 +109,18 @@ def external_readme(text):
             "rewrites for clients. A client cannot install from the private "
             "marketplace, so fix the pattern in tools/make_packs.py rather "
             "than shipping the GitHub line.")
+    # The README tells a desktop user which archive to upload, by name. If that
+    # name is not one this script emits, the instruction is worse than absent:
+    # it is confidently wrong, and the only feedback is a rejected upload with
+    # a message about a manifest, which names the symptom and not the cause.
+    # This is how the filenames and the page drifted apart the first time.
+    if PACK_UPLOAD + ".zip" not in text:
+        raise SystemExit(
+            "the README does not name %s.zip, which is the archive the desktop "
+            "uploader accepts. Either this script renamed it or the README "
+            "names an archive nobody builds -- a reader following that page "
+            "uploads the wrong file and is told only that a manifest is "
+            "missing." % PACK_UPLOAD)
     return text.replace(_INSTALL_FROM, _INSTALL_TO, 1)
 
 
@@ -181,8 +204,7 @@ def main():
     os.makedirs(out_dir, exist_ok=True)
     paths = tracked()
 
-    build("agentic-harness-eval-internal", out_dir, paths,
-          root="agentic-harness-eval")
+    build(PACK_INTERNAL, out_dir, paths, root="agentic-harness-eval")
 
     # An exclusion that matches nothing is the dangerous kind: it reads as a
     # file being withheld while the file ships under its real name.
@@ -204,7 +226,7 @@ def main():
             h.write(external_readme(body))
         check_no_links_into_excluded(kept, dest)
 
-    build("agentic-harness-eval-client", out_dir, ext_paths, _transform,
+    build(PACK_TERMINAL, out_dir, ext_paths, _transform,
           overrides, root="agentic-harness-eval")
 
     # The third archive exists because the desktop app has its own front door:
@@ -220,8 +242,7 @@ def main():
             "no plugin manifest under %s, so the uploadable archive would be "
             "rejected by the desktop app for the exact reason it exists to "
             "fix." % PLUGIN_DIR)
-    build("agentic-harness-eval-plugin", out_dir, plug,
-          root="", strip=PLUGIN_DIR)
+    build(PACK_UPLOAD, out_dir, plug, root="", strip=PLUGIN_DIR)
 
     print("\nwithheld from the client pack:")
     for p, why in sorted(EXTERNAL_EXCLUDE.items()):

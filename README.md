@@ -333,16 +333,29 @@ flowchart LR
 
 ## Install
 
-Two routes. Pick the one that matches how you run Claude.
+Two routes. Pick the one that matches how you run Claude. **The archives are named for the
+route, not for who they are for** — both client-facing archives hold the same files, and only
+the shape differs.
 
-### Desktop app — upload the plugin archive
+| If you run Claude in | Use |
+|---|---|
+| the **desktop app** | `agentic-harness-eval-desktop-upload.zip` |
+| a **terminal** | `agentic-harness-eval-terminal-install.zip` |
+
+### Desktop app — upload the archive
 
 **Settings** → **Plugins** → **Upload local plugin** → choose
-**`agentic-harness-eval-plugin.zip`**. No terminal, nothing to configure, nothing to type.
+**`agentic-harness-eval-desktop-upload.zip`**. No terminal, nothing to configure, nothing to
+type.
 
-That file is a *plugin* archive: `.claude-plugin/plugin.json` sits at its root, which is what
-the uploader asks for. The other two archives are *marketplace* archives — the uploader
-rejects them with `missing .claude-plugin/plugin.json`, and it is right to.
+> [!IMPORTANT]
+> **Only that archive can be uploaded.** It is a *plugin* archive — `.claude-plugin/plugin.json`
+> sits at its root, which is the one thing the uploader looks for. The other two are
+> *marketplace* archives, where the same manifest is four directories down and therefore
+> invisible to it. Uploading one fails with `No manifest found in directory. Expected
+> .claude-plugin/marketplace.json or .claude-plugin/plugin.json`, which names the symptom and
+> not the cause, so it reads as though the plugin is broken when the wrong file was simply
+> chosen.
 
 ### Terminal — one line
 
