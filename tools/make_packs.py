@@ -32,6 +32,7 @@ import zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 OVERRIDES = os.path.join(HERE, "external")
+PLUGIN_DIR = "plugins/agentic-harness-eval/"
 
 # Internal-only, and why. The rationale behind the instrument is how PhoenixDX
 # sells and defends it; the instrument itself is what a client runs.
@@ -123,7 +124,8 @@ def check_no_links_into_excluded(paths, dest):
               "contents pointing at a withheld page reads as a broken repo.")
 
 
-def build(name, out_dir, paths, transform=None, overrides=(), root=None):
+def build(name, out_dir, paths, transform=None, overrides=(), root=None,
+          strip=""):
     """`name` distinguishes the two archives; `root` is the folder a recipient
     ends up with after unpacking.
 
@@ -138,14 +140,19 @@ def build(name, out_dir, paths, transform=None, overrides=(), root=None):
     version staged beside the archives, and the first person to test the client
     pack opened Claude Code in the *staging* copy rather than unpacking the zip
     -- which also meant the build could not re-run while their session held the
-    directory open. Only the two zips belong in the output folder.
+    directory open. Only the zips belong in the output folder.
+
+    `strip` drops a leading path from every entry, which is how the plugin
+    archive gets `.claude-plugin/plugin.json` at its own root rather than six
+    directories down. `root=""` then leaves it at the top of the zip, because
+    that archive is read by a program, not unpacked by a person.
     """
-    root = root or name
+    root = name if root is None else root
     stage = tempfile.mkdtemp(prefix="ahe-pack-")
     dest = os.path.join(stage, name)
     try:
         for rel in paths:
-            target = os.path.join(dest, rel)
+            target = os.path.join(dest, rel[len(strip):] if strip else rel)
             os.makedirs(os.path.dirname(target), exist_ok=True)
             shutil.copy2(os.path.join(REPO, rel), target)
         for rel in overrides:
@@ -199,6 +206,23 @@ def main():
 
     build("agentic-harness-eval-client", out_dir, ext_paths, _transform,
           overrides, root="agentic-harness-eval")
+
+    # The third archive exists because the desktop app has its own front door:
+    # Settings -> Plugins -> Upload local plugin, which takes a .zip and needs
+    # no terminal at all. It wants a *plugin* archive -- `.claude-plugin/
+    # plugin.json` at the root -- and the two packs above are *marketplace*
+    # archives, so uploading one is rejected with "missing .claude-plugin/
+    # plugin.json". Same tree, re-rooted: nothing here is a second copy of the
+    # plugin, it is the same tracked files with the prefix taken off.
+    plug = [p for p in ext_paths if p.startswith(PLUGIN_DIR)]
+    if not any(p.endswith(".claude-plugin/plugin.json") for p in plug):
+        raise SystemExit(
+            "no plugin manifest under %s, so the uploadable archive would be "
+            "rejected by the desktop app for the exact reason it exists to "
+            "fix." % PLUGIN_DIR)
+    build("agentic-harness-eval-plugin", out_dir, plug,
+          root="", strip=PLUGIN_DIR)
+
     print("\nwithheld from the client pack:")
     for p, why in sorted(EXTERNAL_EXCLUDE.items()):
         print("  %-56s %s" % (p, why))

@@ -1,18 +1,44 @@
 ---
 name: design-agentic-pipeline
-description: Guide someone through designing an agentic pipeline, skill or harness, and produce PIPELINE-SPEC.md -- a single self-contained build brief a fresh Claude Code session can build from. Walks purpose, outcomes, autonomy and blast radius, orchestration, human-in-the-loop decision rights, tools and MCP servers, knowledge base, agent architecture, skill design and token economics, against the PhoenixDX 23-dimension maturity canvas at an L4/L5 bar. Use when asked to design, architect, scaffold or plan an agent, pipeline, skill or harness -- not to assess one that already exists.
+description: Guide someone through designing an agentic pipeline, skill or harness, and produce PIPELINE-SPEC.md -- a build brief a fresh Claude Code session can build from -- plus PIPELINE.html, a single-file visual walkthrough of the design. Walks purpose, outcomes, autonomy and blast radius, orchestration, human-in-the-loop decision rights, tools and MCP servers, knowledge base, agent architecture, skill design and token economics, against the PhoenixDX 23-dimension maturity canvas at an L4/L5 bar. Use when asked to design, architect, scaffold or plan an agent, pipeline, skill or harness -- not to assess one that already exists.
 ---
 
 # Design an agentic pipeline
 
-Produces one deliverable: **`PIPELINE-SPEC.md`**, a build brief handed to a
-fresh Claude Code session that did not see the conversation. That reader is the
-whole design constraint. It cannot ask a follow-up question. It will build
-exactly what the page says, and quietly invent anything the page leaves out.
+Produces two deliverables from one record:
+
+**`PIPELINE-SPEC.md`** — a build brief handed to a fresh Claude Code session
+that did not see the conversation. That reader is the whole design constraint.
+It cannot ask a follow-up question. It will build exactly what the page says,
+and quietly invent anything the page leaves out.
+
+**`PIPELINE.html`** — the same record drawn, for the person who has to
+understand and defend the design. One self-contained file, built by
+`engine/gen_pipeline.py`, never written by hand.
 
 This is `/harness-eval` run in the future tense. The same canvas, the same bar,
 the same `canvas.target_level` function — so the spec and the later assessment
 of what got built cannot disagree about what L4 means.
+
+## How to ask
+
+**Anything with a knowable answer set is an `AskUserQuestion` popup.** Not a
+paragraph ending in a question mark. The vocabulary here is fixed by the
+reference data — four autonomy classes, four agency scopes, four consequence
+tiers — so a free-text answer has to be mapped back onto it, and the mapping is
+where a design silently becomes a different design. A popup also puts the
+consequence of each option *beside* it, which is the moment people correct
+themselves, and it survives question nine, when nobody is reading carefully any
+more.
+
+Reserve prose for the questions with no answer set: what it is for, what done
+looks like, what the steps are. Those are worth typing.
+
+**Draw before you ask.** Each phase opens with a figure of where the design has
+got to. ASCII in a terminal; a rendered diagram in the Claude app. Keep it
+structural — a ladder, a grid, a boundary, a row of switches. Decorative output
+erodes trust in an instrument whose credibility rests on being measured. The
+figures below are the ones to use.
 
 ## Before anything
 
@@ -41,41 +67,99 @@ gap — do not work around that by writing placeholder prose.
 
 ## Phase 0 — what is this
 
-`start_design` with a short id and a real name.
-
-Then establish the profile before anything else, and `set_design_profile` with
-it. This is the single highest-leverage step: the autonomy class sets the bar on
-all 8 gates, and the returned `emphasis` map tells you which dimensions are
-load-bearing for *this* system and which are noise. Everything after this is
-shaped by it.
-
-Ask conversationally, not as a form:
-
-- What does it do, and what decision does it change?
-- Does it **act** — change something outside itself — or only read, summarise
-  and recommend? (`A1_observe` / `A2_advise` / `A3_act_with_approval` /
-  `A4_act_autonomously`)
-- How far does it run before coming back to a human? (`S1` single turn no
-  tools → `S4` multi-session or unattended)
-- What does it cost when it is wrong? (`low` / `moderate` / `high` / `severe`)
-- Tools? Other agents? Personal data? A knowledge base?
-
-Reflect the result back as a drawing before moving on — this is where people
-catch a misunderstanding:
+Open with the title card, then `start_design` with a short id and a real name.
 
 ```
-  observe ---- advise ---- act w/ approval ---- act autonomously
-                                ^
-                           you are here  (A3)
-
-  Bar: L4 on all 8 gates, L3 floor elsewhere
-  Load-bearing here: d6 identity, d8 boundaries, d12 tools,
-                     d14 blast radius, d20 observability
+   ╔══════════════════════════════════════════════════════════════╗
+   ║   PhoenixDX · Agentic Pipeline Design                        ║
+   ║   ──────────────────────────────────────────────             ║
+   ║   Six questions set the bar. The rest is your design.        ║
+   ╚══════════════════════════════════════════════════════════════╝
 ```
 
-In the Claude app, render this as a proper diagram instead. In a terminal, use
-ASCII. Keep it structural — a ladder, a boundary, a decision table. Decorative
-output erodes trust in an instrument whose credibility rests on being measured.
+Ask the one open question in prose — *what does it do, and what decision does it
+change?* — because it has no answer set and it is the thing everything else is
+checked against.
+
+Then the profile, as four popups, before anything else. This is the
+single highest-leverage step: the autonomy class sets the bar on all 8 gates,
+and the returned `emphasis` map tells you which dimensions are load-bearing for
+*this* system and which are noise.
+
+**Popup 1 — what is it allowed to do?** The four autonomy classes, each with its
+blast radius as the description. Draw the ladder first so the question is read
+as a position on a scale rather than four labels:
+
+```
+   ┌──────────┐   ┌──────────┐   ┌──────────────┐   ┌──────────────┐
+   │ A1       │   │ A2       │   │ A3           │   │ A4           │
+   │ observe  │──▶│ advise   │──▶│ act w/       │──▶│ act          │
+   │          │   │          │   │ approval     │   │ autonomously │
+   └──────────┘   └──────────┘   └──────────────┘   └──────────────┘
+    reads only     recommends     a human says yes   nobody is asked
+                                  before it lands
+   ──────────────────────────────────────────────────────────────▶
+    nothing leaves the system          a wrong answer reaches the world
+```
+
+**Popup 2 — how far does it run alone?** `S1` single turn, no tools → `S4`
+multi-session or unattended.
+
+**Popup 3 — what does being wrong cost?** `low` / `moderate` / `high` /
+`severe`. Pair it with the grid, because the two questions together are the
+blast radius and neither one alone is:
+
+```
+                      S1        S2        S3        S4
+            severe  ┌─────┬─────────┬─────────┬─────────┐
+                    │     │         │         │         │
+              high  ├─────┼─────────┼─────────┼─────────┤
+                    │     │         │         │         │
+          moderate  ├─────┼─────────┼─────────┼─────────┤
+                    │     │         │         │         │
+               low  └─────┴─────────┴─────────┴─────────┘
+                    ◀─ recoverable          unrecoverable ─▶
+```
+
+**Popup 4 — what does it touch?** One popup with `multiSelect`: tools, other
+agents, personal data, a knowledge base, volume that changes the design, unit
+cost that is material. Six consecutive yes/no popups is a form, and people click
+through forms.
+
+Then `set_design_profile`.
+
+## Phase 0.5 — reflect the bar back, drawn
+
+Before a single section. This is where a misunderstanding gets caught, and it is
+cheaper here than anywhere after it.
+
+```
+   observe ──── advise ──── act w/ approval ──── act autonomously
+                                  ▲
+                             ┌────┴────┐
+                             │ YOU ARE │   A3_act_with_approval
+                             │  HERE   │   scope S3 · consequence high
+                             └─────────┘
+
+   THE BAR ─────────────────────────────────────────────────────
+     L4 on all 8 gates · L3 floor on the other 15 dimensions
+
+   LOAD-BEARING HERE ───────────────────────────────────────────
+     d6  identity and secrets      ▓▓▓▓▓
+     d8  boundary and escalation   ▓▓▓▓▓
+     d12 tool contracts and AIBOM  ▓▓▓▓▓
+     d14 sandboxing / blast radius ▓▓▓▓▓
+     d20 observability             ▓▓▓▓▓
+```
+
+Take the load-bearing list from the returned `emphasis` map — do not write one
+from memory of the canvas.
+
+Then one popup: *does that match the thing in your head?* Options "yes, carry
+on" and "no, change the profile". If they change it, call `set_design_profile`
+again rather than noting the correction in prose — the profile is what every
+later computation reads, and a correction recorded only in the conversation is
+not a correction.
 
 ## Phases 1-12 — the sections
 
@@ -86,6 +170,18 @@ section 3 comes from the profile, section 13 from the canvas at that bar.
 Let the `emphasis` map drive depth. A dimension marked `deep` deserves real
 questions; `light` deserves one; `confirm` means ask once whether it applies at
 all and record the answer — never assume.
+
+Show the rail between sections, so the length of the thing is visible and
+somebody can see they are two-thirds through rather than wondering:
+
+```
+   §1 ▓ §2 ▓ §4 ▓ §5 ▓ §6 ▓ §7 ░ §8 ░ §9 ░ §10 ░ §11 ░ §12 ░
+      └───── captured ─────┘  └──────── still to do ───────┘
+```
+
+Within a section, the same rule: knowable answer set → popup. Supervision shape,
+orchestration shape, which model runs which agent, auth model, where the human
+sits, whether a `confirm` dimension applies at all. Open-ended → prose.
 
 | § | What it must state |
 |---|---|
@@ -108,6 +204,20 @@ built. Ask which it is and why, and record the answer. The canvas scores this
 at d10: a required human decision maker is evidence of control, never
 immaturity. Do not push someone toward removing the human because it sounds
 more advanced.
+
+Draw the loop before asking where the human sits, because "human in the loop"
+means four different things and people pick the wrong one when it is a phrase
+rather than a position:
+
+```
+   trigger ──▶ [ agent ] ──▶ proposed action ──▶ ( human ) ──▶ effect
+                   │                                 │
+                   │  what is the human shown here?  │
+                   │    · the raw action             │
+                   │    · the agent's summary of it  ◀── this one is d10's
+                   │                                      failure mode
+                   └──── kill switch: who, how fast? ────┘
+```
 
 For each step where a human sits: what exactly are they shown? The raw action,
 or the agent's summary of it? Approving a summary is approving the agent's
@@ -175,14 +285,41 @@ the pin was checked.
 1. `get_design` and show what is still missing.
 2. Walk the user through the gaps. If they want to stop, stop — but say
    plainly what is unfilled and that the spec will say so.
-3. `export_spec` and write the Markdown to `PIPELINE-SPEC.md` in their
-   working directory.
-4. Tell them what to do with it: open a fresh Claude Code session in the
-   project directory and hand it the file. Fresh, because the point is that
-   the spec is self-contained.
-5. Point at the loop: once it is built, `/harness-eval` scores the real thing
+3. `export_spec`, and write the returned `markdown` to `PIPELINE-SPEC.md` in
+   their working directory.
+4. Build the visual from the same record. `export_spec` returns its absolute
+   path as `design_file`:
+
+   ```
+   uv run python "$CLAUDE_PLUGIN_ROOT/engine/gen_pipeline.py" \
+       --design "<design_file>" --out .
+   ```
+
+   That writes `PIPELINE.html` — one self-contained file, no network requests,
+   opens by double-clicking. Never hand-write it, and never paste its contents
+   into the chat: it is around 180 KB, and generating it on disk is precisely
+   how it stays out of the context window.
+
+   If the build fails, say so and still hand over the spec. The Markdown is the
+   deliverable; the HTML is how a person understands it.
+5. Tell them what to do next, using the spec's own **Start here** block rather
+   than a paraphrase of it. That block is the literal first message to paste
+   into the fresh session, and it exists because "hand this to a fresh session"
+   is vaguer than it sounds — a builder told only that will build everything at
+   once from whichever sections read most concretely, and the riskiest
+   assumption ends up tested last.
+6. Point at the loop: once it is built, `/harness-eval` scores the real thing
    against the same canvas, and the gap between the spec's acceptance criteria
    and the assessment is the measurement of how well the build matched intent.
+
+```
+   ┌──────────┐      ┌──────────┐      ┌──────────┐
+   │  DESIGN  │─────▶│  BUILD   │─────▶│  ASSESS  │
+   └──────────┘      └──────────┘      └─────┬────┘
+        ▲                                    │
+        └────────────────────────────────────┘
+          the gap between intended and delivered
+```
 
 Never hand over a spec while claiming it is finished when `export_spec` says
 `complete: false`.
@@ -196,10 +333,10 @@ Never hand over a spec while claiming it is finished when `export_spec` says
 | `record_design_decision` | One section of prose |
 | `record_open_decision` | Something deliberately left open |
 | `get_design` | Progress, bar, emphasis, what is missing |
-| `export_spec` | Render `PIPELINE-SPEC.md` |
+| `export_spec` | Render `PIPELINE-SPEC.md`; also returns `design_file` |
 | `list_designs` | Everything recorded so far |
 
-Never write the spec by hand. It is generated so that the bar in section 3 and
-the acceptance criteria in section 13 come from the canvas rather than from
-memory of it — which is the same reason the health check's two artefacts are
-generated from one run record.
+Never write either output by hand. They are generated so that the bar in
+section 3 and the acceptance criteria in section 13 come from the canvas rather
+than from memory of it — which is the same reason the health check's two
+artefacts are generated from one run record.

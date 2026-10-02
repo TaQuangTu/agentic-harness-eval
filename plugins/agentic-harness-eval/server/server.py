@@ -818,6 +818,14 @@ def _get_design(design_id: str) -> dict:
 
 
 def _export_spec(design_id: str) -> dict:
+    """The spec as Markdown, plus where the record itself lives.
+
+    The Markdown comes back through this channel because it is the thing the
+    caller writes to disk. `PIPELINE.html` does not: it is around a megabyte,
+    and a megabyte returned through a tool result is a megabyte of context
+    window spent on a file nobody is going to read as text. So the path to the
+    record travels instead, and `engine/gen_pipeline.py` reads it directly.
+    """
     design = _load_design(design_id)
     if not design.get("profile"):
         raise ValueError(
@@ -829,7 +837,11 @@ def _export_spec(design_id: str) -> dict:
             "complete": not gaps,
             "still_missing": [{"section": n, "must_state": what}
                               for n, what in gaps],
-            "suggested_filename": "PIPELINE-SPEC.md"}
+            "suggested_filename": "PIPELINE-SPEC.md",
+            "design_file": str(_design_path(design_id).resolve()),
+            "visual_build": (
+                'uv run python "$CLAUDE_PLUGIN_ROOT/engine/gen_pipeline.py" '
+                '--design "%s" --out .' % _design_path(design_id).resolve())}
 
 
 def _list_designs() -> list:
@@ -1018,7 +1030,7 @@ def get_design(design_id: str) -> dict:
 
 @mcp.tool()
 def export_spec(design_id: str) -> dict:
-    """Render the design as PIPELINE-SPEC.md -- the single self-contained build brief to hand to a fresh Claude session. Returns the Markdown, whether it is complete, and any required sections still unfilled."""
+    """Render the design as PIPELINE-SPEC.md -- the single self-contained build brief to hand to a fresh Claude session. Returns the Markdown, whether it is complete, any required sections still unfilled, and the path to the design record plus the command that turns it into the visual PIPELINE.html walkthrough."""
     return _export_spec(design_id)
 
 

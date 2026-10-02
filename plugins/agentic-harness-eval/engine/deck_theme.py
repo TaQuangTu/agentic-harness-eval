@@ -63,8 +63,46 @@ AMBIENT = (
     '</div>')
 
 
-def css(brand, sev_ink, stagger=22):
-    """Return the full stylesheet. brand and sev_ink come from gen_deck.BRAND."""
+# The palette with no engagement behind it.
+#
+# An assessment deck is branded for the engagement, so its colours come out of
+# the content pack. A pipeline design has no engagement and no content pack --
+# somebody ran `/design-my-pipeline` on their own machine about their own
+# system -- and it still has to render. These are the instrument's own colours,
+# used when nobody has supplied any. `content-template/brand.py` holds the same
+# eleven keys and exists to be overwritten; the keys are the contract, which is
+# what `verify.py` checks.
+DEFAULT_BRAND = [
+    ("--navy", "#051327"),
+    ("--red", "#D81F26"),
+    ("--slate", "#3F4F67"),
+    ("--grey", "#F3F3F3"),
+    ("--foot", "#9E9E9E"),
+    ("--line", "#D9DFE6"),
+    ("--link", "#3574E3"),
+    ("--lblue", "#8CC6ED"),
+    ("--bluefill", "#EEF8FF"),
+    ("--redfill", "#FFF0F1"),
+    ("--green", "#2C8C6A"),
+]
+DEFAULT_SEV_INK = {
+    "Critical": "rgba(216,31,38,1)",
+    "High": "rgba(216,31,38,.62)",
+    "Medium": "rgba(63,79,103,.58)",
+    "Low": "rgba(63,79,103,.28)",
+}
+
+
+def css(brand=None, sev_ink=None, stagger=22, extra=""):
+    """Return the full stylesheet. brand and sev_ink come from gen_deck.BRAND,
+    or from the defaults above when there is no content pack to ask.
+
+    `extra` is appended last, which is how the pipeline deck adds the handful of
+    rules only it uses without putting them in front of a reader of the
+    assessment deck who will never see them applied.
+    """
+    brand = DEFAULT_BRAND if brand is None else brand
+    sev_ink = DEFAULT_SEV_INK if sev_ink is None else sev_ink
     root = ":root{\n"
     root += "".join("  %s:%s;\n" % (k, v) for k, v in brand)
     root += "".join("  --sev-%s:%s;\n" % (k.lower(), v)
@@ -93,7 +131,7 @@ def css(brand, sev_ink, stagger=22):
         ".hf.in .hfin>*:nth-child(%d){transition-delay:%dms}\n" % (n, 24 + n * 38)
         for n in range(1, stagger + 1))
 
-    return root + BODY + rise + TAIL
+    return root + BODY + rise + TAIL + extra
 
 
 BODY = r"""
@@ -1982,4 +2020,145 @@ JS = r"""
   if(h0){setTimeout(function(){reveal(h0);},40);}
   window.addEventListener('load',function(){offs=null;onScroll();});
 })();
+"""
+
+
+# ============================================================== pipeline deck ==
+# The handful of rules only the design deck uses, appended by `css(extra=...)`.
+#
+# They are here rather than in gen_pipeline.py for the reason the module
+# docstring gives: the generator owns the facts, this file owns the appearance,
+# and keeping that line means a restyle can never move a number. Everything the
+# design deck can borrow from the assessment deck it does borrow -- .panel,
+# .stat, .pill, .gates, .matrix, .dim -- so what is left is only the four things
+# the assessment deck has no equivalent of: the autonomy ladder, the blast-radius
+# plate, the capability board and the emphasis board.
+PIPELINE = r"""
+/* ------------------------------------------------------- drawn plates ---- */
+/* The SVGs are emitted at a fixed viewBox and scaled to the column. Capping the
+   height stops a wide plate from eating a whole viewport on a short laptop,
+   which is the frame-worth-the-distance rule applied to a picture. */
+.plate{margin:1.1rem 0 .2rem;border-radius:16px;border:1px solid var(--edge);
+  background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));
+  padding:1rem clamp(.6rem,1.6vw,1.3rem)}
+.plate svg{display:block;width:100%;height:auto;max-height:54vh;margin:0 auto}
+.plate figcaption{margin-top:.7rem;color:var(--ink2);font-size:.82rem;
+  line-height:1.55}
+.plate figcaption b{color:var(--ink0)}
+
+/* -------------------------------------------------- the capability board -- */
+/* Six switches, lit or not. The unlit ones carry as much meaning as the lit:
+   "this system does not touch personal data" is a design decision, and a board
+   that only showed what is on would read as a feature list. */
+.board{display:grid;gap:.6rem;margin:1rem 0 .2rem;
+  grid-template-columns:repeat(auto-fit,minmax(215px,1fr))}
+.sw{position:relative;border-radius:13px;padding:.85rem .95rem .9rem;
+  border:1px solid var(--edge);background:var(--glass);overflow:hidden}
+.sw:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;
+  background:var(--ink3)}
+.sw.on:before{background:var(--lblue);box-shadow:0 0 16px rgba(140,198,237,.55)}
+.sw .st{display:flex;align-items:center;gap:.45rem;font-size:.63rem;
+  letter-spacing:.17em;text-transform:uppercase;font-weight:800;
+  color:var(--ink3)}
+.sw .st i{width:7px;height:7px;border-radius:50%;background:var(--ink3);
+  flex:0 0 auto}
+.sw.on .st{color:var(--lblue)}
+.sw.on .st i{background:var(--lblue);box-shadow:0 0 0 3px rgba(140,198,237,.16)}
+.sw h4{margin:.4rem 0 .3rem;font-size:.97rem}
+.sw p{margin:0;font-size:.79rem;line-height:1.5;color:var(--ink2)}
+.sw.off h4{color:var(--ink2)}
+
+/* ---------------------------------------------------- the emphasis board -- */
+/* All 23 dimensions at once, grouped by cluster, shaded by how hard this
+   particular design has to go at each. The whole point of the frame is that it
+   is different for every pipeline -- so it is drawn from the profile, never
+   from a list somebody keeps in step. */
+.eboard{display:grid;gap:.75rem;margin:1rem 0 .3rem;
+  grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.ecol{border:1px solid var(--edge);border-radius:14px;background:var(--glass);
+  padding:.7rem .7rem .8rem}
+.ecol>h4{font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--ink2);margin:0 0 .1rem}
+.ecol>p{margin:0 0 .6rem;font-size:.7rem;color:var(--ink3)}
+.etile{display:flex;align-items:baseline;gap:.5rem;padding:.42rem .55rem;
+  border-radius:9px;margin-bottom:.3rem;border:1px solid transparent;
+  background:rgba(255,255,255,.035);line-height:1.3}
+.etile .en{font-family:var(--mono);font-size:.7rem;color:var(--ink3);
+  flex:0 0 auto;font-variant-numeric:tabular-nums}
+.etile .ex{font-size:.79rem;color:var(--ink1);
+  /* Two lines, then ellipsis. A dimension name sliced mid-word at a narrow
+     column is the exact defect the deck audit was written to catch. */
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+  overflow:hidden}
+.etile .eg{margin-left:auto;font-size:.56rem;letter-spacing:.1em;font-weight:800;
+  color:var(--red);flex:0 0 auto}
+.etile.deep{background:rgba(140,198,237,.14);border-color:rgba(140,198,237,.4)}
+.etile.deep .ex{color:var(--ink0);font-weight:700}
+.etile.standard{background:rgba(255,255,255,.07);
+  border-color:rgba(255,255,255,.14)}
+.etile.confirm{background:rgba(224,163,46,.13);border-color:rgba(224,163,46,.4);
+  border-style:dashed}
+.etile.confirm .ex{color:var(--amber)}
+.ekey{display:flex;flex-wrap:wrap;gap:.5rem .9rem;margin:.1rem 0 0;
+  font-size:.74rem;color:var(--ink2)}
+.ekey span{display:flex;align-items:center;gap:.38rem}
+.ekey i{width:13px;height:13px;border-radius:4px;display:inline-block;
+  border:1px solid var(--edge2)}
+.ekey .k-deep{background:rgba(140,198,237,.45)}
+.ekey .k-standard{background:rgba(255,255,255,.16)}
+.ekey .k-light{background:rgba(255,255,255,.05)}
+.ekey .k-confirm{background:rgba(224,163,46,.4);border-style:dashed}
+
+/* -------------------------------------------------- captured spec prose --- */
+/* What the user actually said, rendered. It is quoted rather than summarised,
+   so it gets a quotation's treatment: a rule down the left edge and no
+   editorial styling that could be mistaken for ours. */
+.said{border-left:3px solid var(--lblue);padding:.15rem 0 .15rem 1.05rem;
+  margin:.9rem 0 .2rem}
+.said>*:first-child{margin-top:0}
+.said>*:last-child{margin-bottom:0}
+.said p{margin:.55rem 0;font-size:.93rem;line-height:1.68}
+.said ul,.said ol{margin:.55rem 0;padding-left:1.35rem}
+.said li{margin:.3rem 0;font-size:.93rem;line-height:1.6}
+.said h3,.said h4{font-size:.95rem;margin:1.05rem 0 .35rem}
+.said code{font-size:.86em;background:rgba(255,255,255,.08);
+  padding:.08em .34em;border-radius:4px;color:var(--lblue)}
+.said pre{margin:.6rem 0;padding:.7rem .85rem;border-radius:10px;overflow-x:auto;
+  background:rgba(0,0,0,.35);border:1px solid var(--edge);font-size:.8rem;
+  line-height:1.5}
+.said pre code{background:none;padding:0;color:var(--ink1)}
+/* A section nobody filled. Loud on purpose: the failure mode this whole
+   document exists to prevent is a confident-looking spec with a hole in it. */
+.hole{border:1px dashed rgba(216,31,38,.55);border-radius:13px;
+  background:rgba(216,31,38,.07);padding:.85rem 1rem;margin:.9rem 0 .2rem}
+.hole b{color:#FF8D92}
+.hole p{margin:.4rem 0 0;font-size:.85rem;color:var(--ink2)}
+
+/* --------------------------------------------------- acceptance criteria -- */
+/* Real checkboxes, disabled. A printed tick-list somebody can tick is the whole
+   affordance; making them live would imply the page remembers, and it does not
+   -- it is one file on a disk with no server behind it. */
+.crits{list-style:none;margin:.5rem 0 0;padding:0}
+.crits li{display:flex;gap:.6rem;align-items:flex-start;margin:.42rem 0;
+  font-size:.86rem;line-height:1.55}
+.crits li:before{content:"";flex:0 0 auto;width:14px;height:14px;margin-top:.2rem;
+  border-radius:4px;border:1.5px solid var(--edge2);background:rgba(0,0,0,.25)}
+.crits .tag{flex:0 0 auto;font-size:.56rem;letter-spacing:.1em;font-weight:800;
+  text-transform:uppercase;padding:.18rem .4rem;border-radius:4px;
+  margin-top:.12rem}
+.crits .t-anchor{background:rgba(44,140,106,.22);color:#7FD8B6}
+.crits .t-level{background:rgba(255,255,255,.08);color:var(--ink3)}
+
+/* --------------------------------------------------------- the paste block -- */
+/* The one thing on the page meant to leave it. It reads as a terminal rather
+   than as prose because that is what it is for -- a reader who cannot tell at a
+   glance that a block is copy-paste will retype it in their own words, which is
+   precisely the paraphrase the block exists to prevent. `user-select:all` makes
+   one click take the whole thing, newlines included. */
+pre.paste{margin:.7rem 0 0;padding:1rem 1.15rem;border-radius:12px;
+  background:rgba(0,0,0,.42);border:1px solid var(--edge2);
+  border-left:3px solid var(--lblue);
+  font:500 .83rem/1.65 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  color:var(--ink1);white-space:pre-wrap;user-select:all;
+  -webkit-user-select:all}
 """

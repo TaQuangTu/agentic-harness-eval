@@ -42,6 +42,7 @@ SECTIONS = (
 )
 
 BAR_SECTION = 3
+BUILD_ORDER_SECTION = 12
 ACCEPTANCE_SECTION = 13
 OPEN_SECTION = 14
 
@@ -174,6 +175,8 @@ def render(design, today=None):
             "",
         ]
 
+    out += _start_here(name, s, gaps)
+
     for number, title in SECTIONS:
         out += ["", "---", "", _h("%d. %s" % (number, title)), "",
                 "*%s*" % _PURPOSE[number], ""]
@@ -186,6 +189,55 @@ def render(design, today=None):
         else:
             out += _free_section(decisions, number)
     return "\n".join(out).rstrip() + "\n"
+
+
+def _start_here(name, s, gaps):
+    """The first message to send the fresh session, written out in full.
+
+    This section exists because of a gap that only shows up at handover. The
+    walkthrough ends with a good document and the instruction "hand this to a
+    fresh Claude session" -- and that instruction is vaguer than it sounds.
+    What the fresh session needs to be told is not "build this": it is to build
+    in the stated order, to ask rather than infer on the open decisions, and to
+    check itself against the acceptance criteria before handing back. Left
+    unsaid, a capable model will do the agreeable thing and build everything at
+    once from the sections it finds most concrete, which is how the riskiest
+    assumption ends up tested last.
+
+    So it is a copy-paste block rather than advice about what to say. Advice
+    about what to say gets paraphrased; a block gets pasted.
+    """
+    unfinished = (
+        "\n\nThis spec is marked incomplete (%s). Do not infer those sections "
+        "-- ask me." % ", ".join("section %d" % n for n, _ in gaps)
+        if gaps else "")
+    return [
+        _h("Start here", 2), "",
+        "Open a **fresh** Claude Code session in the project directory -- fresh "
+        "because this document is written to stand on its own, and a session "
+        "that watched it being written cannot tell you where it does not. "
+        "Paste this:", "",
+        "```",
+        "Read PIPELINE-SPEC.md. It is the build brief for %s." % name,
+        "",
+        "Build it in the order section %d gives, not all at once -- that order "
+        "exists so the riskiest assumption is tested first."
+        % BUILD_ORDER_SECTION,
+        "",
+        "Section %d lists decisions nobody has made. Ask me about each one when "
+        "you reach it. Do not pick a default and carry on." % OPEN_SECTION,
+        "",
+        "Section %d is the acceptance criteria. Check your work against it "
+        "before you hand anything back, and tell me which criteria you could "
+        "not meet rather than which you could.%s"
+        % (ACCEPTANCE_SECTION, unfinished),
+        "```", "",
+        "The bar in section %d (**%s on all %d gates**) is not advice. It is "
+        "the same canvas `/harness-eval` will score the built system against, "
+        "so the gap between what this spec intended and what got delivered is "
+        "measurable rather than arguable." % (BAR_SECTION, s["gate_bar"],
+                                              s["n_gates"]), "",
+    ]
 
 
 def missing(design):

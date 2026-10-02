@@ -11,6 +11,7 @@ return.
 """
 
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -908,6 +909,90 @@ class TestSpecCompleteness(DesignBase):
                          [r["run_id"] for r in server._list_runs()])
         self.assertIn(self.design_id,
                       [d["design_id"] for d in server._list_designs()])
+
+
+class TestHandover(DesignBase):
+    """The spec has to survive being handed to a session that saw nothing.
+
+    This is the only part of the design half with no feedback loop: the
+    walkthrough ends, the document goes to a fresh session, and if that
+    session was told the wrong thing nobody finds out until the build is
+    wrong. So the first message is a literal block in the document rather
+    than advice about what to say -- advice gets paraphrased, a block gets
+    pasted -- and these tests hold the block to its three instructions.
+    """
+
+    def test_the_spec_carries_the_first_message_to_paste(self):
+        self.profile()
+        md = server._export_spec(self.design_id)["markdown"]
+        self.assertIn("Start here", md)
+        self.assertIn("Read PIPELINE-SPEC.md", md)
+
+    def test_the_paste_block_names_the_three_sections_by_number(self):
+        # Each number is read from gen_spec rather than written here, so
+        # renumbering a section moves the instruction with it. A paste block
+        # pointing at the wrong section number is worse than none: it sends
+        # the builder somewhere confidently.
+        self.profile()
+        md = server._export_spec(self.design_id)["markdown"]
+        for const in (server.gen_spec.BUILD_ORDER_SECTION,
+                      server.gen_spec.OPEN_SECTION,
+                      server.gen_spec.ACCEPTANCE_SECTION):
+            self.assertIn("section %d" % const, md)
+
+    def test_an_incomplete_spec_warns_the_fresh_session_not_to_infer(self):
+        # The failure this closes: a capable model handed a spec with holes
+        # fills them agreeably and never mentions it.
+        self.profile()
+        md = server._export_spec(self.design_id)["markdown"]
+        self.assertIn("Do not infer those sections", md)
+
+    def test_a_complete_spec_drops_the_warning(self):
+        self.profile()
+        for section in server.gen_spec.REQUIRED:
+            server._record_design_decision(self.design_id, section, "Decided.")
+        md = server._export_spec(self.design_id)["markdown"]
+        self.assertNotIn("Do not infer those sections", md)
+
+    def test_export_returns_the_record_path_not_the_rendered_page(self):
+        # PIPELINE.html is around 180 KB. Returning it through a tool result
+        # spends the context window on a file nobody reads as text, so the
+        # path travels and gen_pipeline.py reads the record directly.
+        self.profile()
+        out = server._export_spec(self.design_id)
+        self.assertTrue(Path(out["design_file"]).exists())
+        self.assertIn("gen_pipeline.py", out["visual_build"])
+        self.assertIn(out["design_file"], out["visual_build"])
+        self.assertNotIn("<!doctype", out["markdown"].lower())
+
+
+class TestVisualiser(DesignBase):
+
+    def test_a_design_record_renders_a_self_contained_page(self):
+        import gen_pipeline
+        self.profile()
+        server._record_design_decision(self.design_id, 1, "Triages claims.")
+        design = server._load_design(self.design_id)
+        page = gen_pipeline.render(design)
+        self.assertIn("Triages claims.", page)
+        # No network: a client's security team should not have to whitelist
+        # anything to open a file that was handed to them. The assertion is
+        # on *fetches*, not on the string "http" -- the inline SVG icon
+        # carries the w3.org XML namespace, which is a URI that is never
+        # resolved, and a test that cannot tell those apart would have to be
+        # loosened the first time it fired, which is how a gate dies.
+        self.assertFalse(
+            re.findall(r'(?:src|href|action)\s*=\s*["\']https?://', page)
+            + re.findall(r'url\(\s*["\']?https?://', page),
+            "the page fetches something over the network")
+
+    def test_an_unfilled_required_section_is_drawn_as_a_hole(self):
+        # Not left blank. A blank section reads as "nothing needed here",
+        # which is the opposite of what it means.
+        import gen_pipeline
+        self.profile()
+        design = server._load_design(self.design_id)
+        self.assertIn("hole", gen_pipeline.render(design))
 
 
 if __name__ == "__main__":

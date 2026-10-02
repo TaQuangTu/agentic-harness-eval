@@ -894,7 +894,118 @@ def main():
           "%d inline event handlers in the deck body, outside the one script "
           "block we emit - these came from interpolated content" % len(_stray))
 
-    # 12. The repo's own README, held to the repo's own rule.
+    # 12. The plugin's own README, held to the same rule as the repo's.
+    #
+    #     This one is not optional and not conditional: it ships *inside* the
+    #     plugin, so it is the front page of the uploaded archive and the only
+    #     document a desktop-app installer sees. It had gone stale in the worst
+    #     available way -- it documented two of three commands, two of three
+    #     skills and eight of sixteen tools, so the design half of the
+    #     instrument was invisible to anyone who installed it and read what came
+    #     with it. Nothing failed, because every README gate we had pointed at
+    #     the repo root, which a client never receives.
+    _plugin_dir = os.path.dirname(config.ENGINE_DIR)
+    with open(os.path.join(_plugin_dir, "README.md"), encoding="utf-8") as _h:
+        _prm = _h.read()
+    with open(os.path.join(_plugin_dir, "server", "server.py"),
+              encoding="utf-8") as _h:
+        _psrc = _h.read()
+
+    _ptools = set(re.findall(r"@mcp\.tool\(\)\s*\ndef\s+(\w+)", _psrc))
+    _pdoc = set(re.findall(r"^\|\s*`(\w+)`\s*\|", _prm, re.M))
+    _pmissing = sorted(_ptools - _pdoc)
+    _pclaim = re.search(r"(\d+)\s+tools\b", _prm)
+    _pn = int(_pclaim.group(1)) if _pclaim else -1
+    check("the plugin README documents every MCP tool the server exposes",
+          not _pmissing and _pn == len(_ptools),
+          "the server exposes %d tools and the plugin README advertises %s%s. "
+          "This README is the front page of the uploaded plugin, so a tool "
+          "missing from it is a tool nobody who installs this knows exists."
+          % (len(_ptools), _pn if _pn >= 0 else "no number",
+             ", missing: " + ", ".join(_pmissing) if _pmissing else ""))
+
+    # Commands and skills are directories on disk. A command the README does
+    # not name is a command nobody runs, and /design-my-pipeline -- the entire
+    # design half -- shipped undocumented for exactly this reason.
+    _cmds = sorted(f[:-3] for f in os.listdir(
+        os.path.join(_plugin_dir, "commands")) if f.endswith(".md"))
+    _unnamed_cmds = [c for c in _cmds if "/%s" % c not in _prm]
+    check("the plugin README names every command the plugin installs",
+          not _unnamed_cmds,
+          "commands/%s.md ships and the plugin README never mentions /%s, so "
+          "it is installed and undiscoverable."
+          % (".md, commands/".join(_unnamed_cmds), _unnamed_cmds[0]
+             if _unnamed_cmds else ""))
+
+    _skills = sorted(d for d in os.listdir(os.path.join(_plugin_dir, "skills"))
+                     if os.path.isfile(os.path.join(
+                         _plugin_dir, "skills", d, "SKILL.md")))
+    _unnamed_skills = [s for s in _skills if s not in _prm]
+    check("the plugin README names every skill the plugin installs",
+          not _unnamed_skills,
+          "skills/%s ships and the plugin README does not name it. A skill is "
+          "standing instruction text that fires on a matching turn, so an "
+          "undocumented one is behaviour the installer did not know they got."
+          % ", skills/".join(_unnamed_skills))
+
+    # The design half's generator, exercised rather than inspected.
+    #
+    # Every other check in this file reads the assessment artefacts, which are
+    # built from a content pack and a run record. `gen_pipeline.py` is built
+    # from neither, so nothing here would have touched it, and a generator
+    # nothing runs is a generator that breaks on the day a client runs it.
+    #
+    # The probe is a minimal design -- a profile and nothing else. That is the
+    # shape with the most ways to fail: no decisions, no open items, every
+    # required section a hole. And it asserts the property that matters more
+    # than "it produced output": every dimension is on the page. The one defect
+    # this generator could have that nobody would notice is quietly dropping a
+    # dimension from the acceptance criteria, producing a shorter,
+    # better-looking, wrong document.
+    import designspec
+    import gen_pipeline
+    import gen_spec
+    _probe = designspec.new_design("verify-probe", "Verify Probe")
+    _probe["profile"] = designspec.validate_profile({
+        "autonomy_class_observed": "A4_act_autonomously",
+        "agency_scope": "S4", "consequence_tier": "severe"})
+    try:
+        _ppage = gen_pipeline.render(_probe)
+        _pgone = [d for d in canvas.DIMENSIONS
+                  if 'id="d%02d"' % d not in _ppage]
+        _perr = ("%d dimension(s) absent: %r" % (len(_pgone), _pgone)
+                 if _pgone else "")
+    except Exception as _e:                              # noqa: BLE001
+        _perr = "%s: %s" % (type(_e).__name__, _e)
+    check("the design visualiser renders every dimension from a bare profile",
+          not _perr,
+          "gen_pipeline.render() on a design with a profile and nothing else "
+          "%s. A design with no sections filled is the shape a client hits "
+          "first, and dropping a dimension from the acceptance criteria "
+          "produces a shorter, better-looking, wrong document." % _perr)
+
+    # The same escaping property the assessment deck is held to. This page
+    # quotes the user's own prose verbatim -- that is the point of it -- and
+    # renders a deliberately small Markdown subset over it, so the subset is
+    # where a payload would get through. Escape first, decorate after; this
+    # asserts that order actually holds.
+    _hostile = dict(_probe)
+    _hostile["name"] = BREAKOUT
+    _hostile["decisions"] = {str(n): BREAKOUT for n, _ in gen_spec.SECTIONS
+                             if n not in (gen_spec.BAR_SECTION,
+                                          gen_spec.ACCEPTANCE_SECTION,
+                                          gen_spec.OPEN_SECTION)}
+    _hostile["open_decisions"] = [{"title": BREAKOUT, "detail": BREAKOUT}]
+    _hpage = gen_pipeline.render(_hostile)
+    _hbody = re.sub(r"<(script|style)\b.*?</\1>", "", _hpage,
+                    flags=re.S | re.I)
+    check("a hostile string in a design cannot execute in the visualiser",
+          "<script>" not in _hbody,
+          "a payload in the design record's prose survived into the page as a "
+          "live script node. The Markdown subset must escape first and "
+          "decorate after, never the other way round.")
+
+    # 13. The repo's own README, held to the repo's own rule.
     #
     #     "A number exists in exactly one place" is the first of the two rules
     #     this instrument exists to protect, and the README was breaking it:

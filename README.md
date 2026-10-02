@@ -9,7 +9,7 @@
 ![Python](https://img.shields.io/badge/python-3.11+-3776AB?style=flat-square)
 ![Commands](https://img.shields.io/badge/slash_commands-3-1F883D?style=flat-square)
 ![Skills](https://img.shields.io/badge/skills-3-1F883D?style=flat-square)
-![Gate checks](https://img.shields.io/badge/consistency_checks-107-FFCC2C?style=flat-square)
+![Gate checks](https://img.shields.io/badge/consistency_checks-112-FFCC2C?style=flat-square)
 ![OWASP](https://img.shields.io/badge/OWASP-ASI01–ASI10-000000?style=flat-square)
 
 <br>
@@ -45,7 +45,7 @@ Two failure modes this is built against:
 
 ## How it works — the whole thing in one picture
 
-<img src="assets/pipeline.svg" alt="The solution feeds /harness-eval, which writes one JSON run record. /health-check-artefacts reads that record and builds the Word report and the HTML scroll story. verify.py runs 107 consistency checks and fails the build on any mismatch." width="100%">
+<img src="assets/pipeline.svg" alt="The solution feeds /harness-eval, which writes one JSON run record. /health-check-artefacts reads that record and builds the Word report and the HTML scroll story. verify.py runs 112 consistency checks and fails the build on any mismatch." width="100%">
 
 <details>
 <summary>Same pipeline as a flowchart, if you prefer it that way</summary>
@@ -74,7 +74,7 @@ flowchart LR
 
     G["<b>Word report</b><br/>.docx"]
     H["<b>Scroll story</b><br/>single-file .html"]
-    I{{"<b>verify.py</b><br/>107 consistency checks"}}
+    I{{"<b>verify.py</b><br/>112 consistency checks"}}
 
     A --> S1
     S1 -- "MCP tools write" --> D
@@ -333,6 +333,19 @@ flowchart LR
 
 ## Install
 
+Two routes. Pick the one that matches how you run Claude.
+
+### Desktop app — upload the plugin archive
+
+**Settings** → **Plugins** → **Upload local plugin** → choose
+**`agentic-harness-eval-plugin.zip`**. No terminal, nothing to configure, nothing to type.
+
+That file is a *plugin* archive: `.claude-plugin/plugin.json` sits at its root, which is what
+the uploader asks for. The other two archives are *marketplace* archives — the uploader
+rejects them with `missing .claude-plugin/plugin.json`, and it is right to.
+
+### Terminal — one line
+
 In an ordinary terminal — **not** inside a Claude Code session — paste this one line:
 
 ```
@@ -357,26 +370,40 @@ Then start `claude`. The three commands are there.
 
 Requires [`uv`](https://docs.astral.sh/uv/) on the machine running Claude Code. The MCP
 server runs via `uv run --with mcp …` — no manual `pip install`, and no system Python.
+Install `uv` with its **official installer** rather than dropping the binary in a folder: the
+installer is what puts it on the account's `PATH`, which is how the desktop app finds it when
+it is launched from the Start menu or Dock instead of from a shell.
 
 If you installed from a local folder (`./` rather than a GitHub repo), **that folder is the
 plugin**: Claude Code runs the server out of it rather than from a copy. Put it somewhere it
 can stay. `claude mcp list` shows the exact path it resolved, and whether it connected.
 
 <details>
-<summary><b>Claude desktop app</b> — same one line, run from a terminal</summary>
+<summary><b>Claude desktop app</b> — the detail behind the upload</summary>
 
 <br>
 
-The desktop app and the CLI **share one plugin configuration**, so a plugin installed from a
-terminal is immediately available in the app.
+The desktop app and the CLI **share one plugin store** — `~/.claude/plugins/` and the
+`enabledPlugins` block in `~/.claude/settings.json`. Either route above fills the same store,
+so it does not matter which one you used; a plugin installed from a terminal shows up in the
+app, and one uploaded in the app is available to the CLI.
 
-1. Run the one line above in a terminal.
-2. Restart the desktop app.
-3. The three commands appear in the app's slash menu, and the plugin shows under the **+**
-   button next to the prompt box → **Plugins**.
+After uploading or installing:
 
-The **+** → **Plugins** → **Add plugin** browser only lists plugins from marketplaces you
-have already configured, so the terminal step above is what makes this one appear.
+1. Restart the app, or run `/reload-plugins` in an open session. The MCP server attaches at
+   session start, so a session that was already running will not have the tools.
+2. Open the folder you want to work in. The app runs Claude Code only in folders you have
+   trusted, so expect a trust prompt the first time.
+3. Type `/` and the three commands are in the menu. **Settings** → **Plugins** shows the
+   plugin as enabled.
+
+**Add plugin** (as distinct from **Upload local plugin**) only browses marketplaces that are
+already configured, which is why the upload route exists for a plugin handed to you as a file.
+
+The app is launched from the Start menu or Dock, not from a shell, so it sees the account's
+`PATH` rather than a shell profile. `uv` installed by its official installer is on that
+`PATH`; `uv` copied into a folder by hand is usually not, and the symptom is a plugin that
+installs cleanly and exposes no tools.
 
 </details>
 
@@ -402,7 +429,7 @@ against what got built.**
 </th></tr>
 <tr><td colspan="2" valign="top">
 
-**Designs. Writes one file: `PIPELINE-SPEC.md`.**
+**Designs. Writes `PIPELINE-SPEC.md` and `PIPELINE.html`.**
 
 A guided walkthrough that ends in a build brief a **fresh** Claude Code session can build
 from — purpose, outcomes, orchestration, decision rights, tools and MCP servers, knowledge,
@@ -413,13 +440,19 @@ does it cost when it is wrong — drives an **emphasis map** that decides which 
 dimensions get real questions, which get one, and which get asked once whether they apply at
 all. Every pipeline is different, so no two walkthroughs are the same.
 
+The questions with a knowable answer set arrive as **popups with the consequence written
+beside each option**, drawn against an ASCII figure of where the design has got to. That is
+not polish: the vocabulary is fixed by the reference data, so a free-text answer has to be
+mapped back onto it, and the mapping is where a design silently becomes a different design.
+
 Section 3 (the bar) and section 13 (acceptance criteria) are **derived from the canvas**, by
 the same `target_level` function `/harness-eval` uses. The design and the later assessment
 cannot disagree about what L4 means.
 
 Anything you did not actually decide becomes an **open decision carrying your name**, not a
 sensible default carrying ours. `export_spec` reports `complete: false` until the required
-sections are genuinely filled, and the spec prints a banner naming each gap.
+sections are genuinely filled, the spec prints a banner naming each gap, and the HTML draws
+every unfilled section as a **hole with a red dashed border** rather than leaving it blank.
 
 </td></tr>
 </table>
@@ -470,6 +503,44 @@ the one failure mode the whole design exists to prevent.
 ---
 
 ## What comes out
+
+### From the design half
+
+<table>
+<tr><td valign="top" width="50%">
+
+### ![md](https://img.shields.io/badge/Markdown-build_brief-000000?style=for-the-badge) The spec
+
+`PIPELINE-SPEC.md` — written for a machine. The reader is a **fresh Claude session that did
+not see the conversation**: it cannot ask a follow-up and will quietly invent anything the
+page leaves out. That single fact decides the whole format.
+
+- Every section states its **own purpose**, because the builder cannot ask why it is there
+- Decisions are **quoted as you made them**, never summarised — a paraphrase of a decision
+  is a second version of it
+- **Start here** carries the literal first message to paste into that session. Not advice
+  about what to say: advice gets paraphrased, a block gets pasted
+- Section 14 names, by hand, **what nobody has decided yet**
+
+</td><td valign="top" width="50%">
+
+### ![html](https://img.shields.io/badge/HTML-pipeline_walkthrough-7B4FE0?style=for-the-badge) The walkthrough
+
+`PIPELINE.html` — the same record, for a person. One self-contained file, no network.
+
+- The **autonomy ladder** with your marker on it, and the bar it sets
+- The **blast-radius grid** — agency scope against consequence tier, because neither one
+  alone is the blast radius
+- The **six capability switches**, drawn on *and* off, since "no personal data" is a design
+  decision and not a gap
+- The acceptance criteria by cluster, and every unfilled section as a **hole**
+
+</td></tr>
+</table>
+
+<br>
+
+### From the assessment half
 
 <table>
 <tr><td valign="top" width="50%">
@@ -573,7 +644,7 @@ separate again:
 | **Rerun cost** | Cheap — re-export the spec | Expensive — it is the assessment | Cheap — rebuild ten times while fixing a layout gate |
 
 Claude Code loads a skill's **entire** `SKILL.md` the moment it triggers. Merged, that is
-1,227 lines, so every scoring turn would carry build mechanics it cannot use yet, every
+1,364 lines, so every scoring turn would carry build mechanics it cannot use yet, every
 rebuild would drag along a canvas it no longer needs, and a design session would carry both.
 
 **Three skills. One plugin. One install.** And they are wired to each other —
@@ -789,7 +860,10 @@ agentic-harness-eval/
     │   ├── build_all.py                entry point, enforces build order
     │   ├── gen_report.py  build_docx.py
     │   ├── gen_deck.py    deck_theme.py  diagrams.py
-    │   ├── verify.py                   THE GATE — 107 checks, exits non-zero
+    │   ├── deck_shell.py               the scroll-story shell both decks share,
+    │   │                               because the JS↔DOM contract is implicit
+    │   │                               and a second copy fails silently
+    │   ├── verify.py                   THE GATE — 112 checks, exits non-zero
     │   ├── contract.py                 what the engine needs from a content pack
     │   ├── deck_audit.py               the visual review, carried inside the deck
     │   ├── canvas.py                   THE BAR — the one answer to "what level
@@ -799,6 +873,9 @@ agentic-harness-eval/
     │   │                               not built yet, and its acceptance criteria
     │   ├── gen_spec.py                 renders PIPELINE-SPEC.md, and refuses to
     │   │                               call an unfinished one finished
+    │   ├── gen_pipeline.py             renders PIPELINE.html from that same
+    │   │                               record — a gap drawn as loudly as a
+    │   │                               decision, and nothing scored
     │   ├── outcomes.py                 the five gate states and the evidence
     │   │                               grades, derived and never stored
     │   ├── refdata.py  reference/      dated reference data, every file carrying
