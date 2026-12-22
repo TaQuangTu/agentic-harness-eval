@@ -2,7 +2,7 @@
   "as_of": "2026-09-30",
   "verification": "unverified",
   "source_refs": [
-    "PDX Agentic Harness v-next build brief, section 18.3"
+    "v-next design brief (internal research, not in this repository), section 18.3"
   ],
   "note": "This file holds the lifecycle RULE and deliberately holds almost no dates. Model retirement schedules move monthly and are published per vendor; a list of them transcribed once and never owned is worse than no list, because it reads as though somebody checked. The dates go in when HD-12 names an owner. Until then verification is 'unverified' and the consistency gate says so in the report's limitations rather than the engine pretending.",
   "rules": {

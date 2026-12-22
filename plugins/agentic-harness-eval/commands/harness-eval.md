@@ -1,9 +1,9 @@
 ---
-description: Start (or resume) a PhoenixDX Agentic Solution Health Check — score an agentic app against the 23-dimension canvas
+description: Start (or resume) an Agentic Solution Health Check — score an agentic app against the 23-dimension canvas
 argument-hint: "[solution name] [version]"
 ---
 
-Run the PhoenixDX Agentic Solution Health Check against the solution named in
+Run the Agentic Solution Health Check against the solution named in
 the arguments: $ARGUMENTS
 
 Use the `evaluate-agentic-maturity` skill and this plugin's MCP tools

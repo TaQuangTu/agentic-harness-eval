@@ -192,10 +192,10 @@ not something different.
 ## Housekeeping
 
 `plugin.json` declared `"license": "MIT"` with no LICENSE file in a repo whose
-README says "PhoenixDX proprietary methodology". It also carried the author
-"PhoenixDX Audit Team" and the keyword "audit", both of which the artefacts
+README called the methodology proprietary. It also carried an "Audit Team"
+author string and the keyword "audit", both of which the artefacts
 skill explicitly forbids in client-facing language. Corrected. The same
-"PhoenixDX Audit Team" string survived in `.claude-plugin/marketplace.json`,
+author string survived in `.claude-plugin/marketplace.json`,
 missed because that file sits at the repo root rather than in the plugin.
 Corrected there too.
 

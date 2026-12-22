@@ -1,5 +1,5 @@
 ---
-description: Build the two PhoenixDX health check deliverables — the Word report and the single-file HTML scroll story — from a completed maturity run
+description: Build the two health check deliverables — the Word report and the single-file HTML scroll story — from a completed maturity run
 argument-hint: "[run record path or solution name]"
 ---
 

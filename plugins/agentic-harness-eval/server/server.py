@@ -1,7 +1,7 @@
 """MCP server for the Agentic Harness Evaluation plugin.
 
 Scores an AI/agentic application against the 23-dimension / 4-cluster /
-5-level PhoenixDX maturity canvas and returns results in a fixed structured
+5-level maturity canvas and returns results in a fixed structured
 shape so every run is comparable. Logic lives in plain `_verb` functions;
 the `@mcp.tool()` wrappers are thin so the logic is unit-testable without
 a running MCP client.

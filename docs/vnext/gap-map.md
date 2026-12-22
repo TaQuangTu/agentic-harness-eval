@@ -1,6 +1,6 @@
 # Gap map: the v-next brief against the canvas we actually have
 
-Work Package 0 of [the build brief](research/PDX_Agentic_Harness_vNext_Build_Brief.md).
+Work Package 0 of the v-next design brief (internal research, not in this repository).
 The brief proposes a larger canvas, a classification step, evidence grading, five
 gate states and twenty-seven consistency checks. Before any of that touches
 `server/canvas.json`, this document says what the current canvas already does,
@@ -85,7 +85,7 @@ That difference matters and is argued at the bottom of this section.
 | **G11** Lifecycle | D15 Model Selection & Switching + D22 Drift/Metrics & Retirement -- **neither gated** | Partial | Split across two dimensions, neither gated. Running a model past its retirement date is an availability incident with a known date on it, which is exactly the "unrecoverable or undetectable" test our gate definition uses |
 | **CG-ADM** privacy policy discloses ADM | D9 Data Governance/Privacy & Compliance (gate) | Partial | D9 is the right home. It has no concept of a dated obligation that is not yet in force |
 | **CG-IA** impact assessment | D9 | Missing | No jurisdiction-aware impact-assessment test |
-| **CG-CPS230** manual fallback tested | D16 | Missing | -- |
+| **CG-FALLBACK** manual fallback tested | D16 | Missing | -- |
 | **CG-LEND** responsible lending | -- | Missing | No sector packs exist |
 | **CG-CONTEST** human review route | D10 Human-Agent Interaction | Partial | D10 covers the interaction, not the affected person's right of review |
 | **CG-VIC**, **CG-ISM** | -- | Missing | No jurisdiction packs exist |

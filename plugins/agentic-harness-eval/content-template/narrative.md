@@ -1,4 +1,4 @@
-# EXPERT SERVICES
+# INDEPENDENT ASSESSMENT
 # Agentic Solution Review Report
 
 <!--
@@ -366,7 +366,7 @@ The table below highlights the severity and complexity of each finding.
 What was discussed with the delivery team on this cluster, or that no sessions
 were held and why.
 
-## 5. Factory Review
+## 5. Delivery Practice Review
 
 ### 5.1. Summary
 

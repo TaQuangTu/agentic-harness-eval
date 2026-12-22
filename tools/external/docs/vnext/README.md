@@ -23,13 +23,13 @@ checked.
 ## Not in this distribution
 
 The design rationale behind the current version -- the gap map, the changelog
-and the register of open decisions -- is PhoenixDX internal material and is not
+and the register of open decisions -- is maintainers' working material and is not
 distributed.
 
 Where a fact in `engine/reference/` came from that material, its `source_refs`
-entry reads `PhoenixDX internal methodology brief`. Those citations are left in
+entry names the `v-next design brief (internal research, not in this repository)`. Those citations are left in
 deliberately rather than deleted: they record that the figure has a documented
 source and that the source is not in your copy. A reference file with its
 provenance quietly removed would look as though the number came from nowhere,
-which is the opposite of the point. Ask PhoenixDX if you need the basis for a
-specific one.
+which is the opposite of the point. Ask the maintainers if you need the basis for
+a specific one.

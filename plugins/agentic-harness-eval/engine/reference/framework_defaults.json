@@ -2,7 +2,7 @@
   "as_of": "2026-09-30",
   "verification": "secondary",
   "source_refs": [
-    "PDX Agentic Harness v-next build brief, section 18.3",
+    "v-next design brief (internal research, not in this repository), section 18.3",
     "Vendor documentation for each framework listed, read rather than tested"
   ],
   "note": "What a framework gives you when you accept its defaults. This exists because the most useful question to open a technical session with is not 'what controls do you have' but 'which of your framework's defaults did you change'. verification is 'secondary': these were read from documentation, not established by running each framework, and the report must not present them as observed facts about the client's system.",

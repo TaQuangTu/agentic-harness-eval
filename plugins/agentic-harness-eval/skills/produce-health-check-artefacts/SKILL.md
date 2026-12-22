@@ -1,6 +1,6 @@
 ---
 name: produce-health-check-artefacts
-description: Turn a completed 23-dimension agentic maturity run into the two PhoenixDX deliverables — a Word report and a single-file HTML scroll story — from one source of truth, with a consistency gate that makes the two artefacts unable to disagree. Use after scoring is complete, or when asked to produce, rebuild, or refresh a health check report, deck, or presentation.
+description: Turn a completed 23-dimension agentic maturity run into the two health check deliverables — a Word report and a single-file HTML scroll story — from one source of truth, with a consistency gate that makes the two artefacts unable to disagree. Use after scoring is complete, or when asked to produce, rebuild, or refresh a health check report, deck, or presentation.
 ---
 
 # Produce the health check artefacts
@@ -35,7 +35,7 @@ generated, never written by hand.
 
 | Deliverable | What it is | Who reads it |
 |---|---|---|
-| `<SOLUTION>_Agentic_Solution_Review_Report.docx` | The formal report. PhoenixDX template. Defensible, complete, dull on purpose. | The client's risk, compliance and exec functions. Gets filed. |
+| `<SOLUTION>_Agentic_Solution_Review_Report.docx` | The formal report. Bundled Word template. Defensible, complete, dull on purpose. | The client's risk, compliance and exec functions. Gets filed. |
 | `<SOLUTION>_Health_Check.html` | One file. A scroll story with hyperframes, generated SVG diagrams, a filterable findings register. No external assets, no build step, survives being emailed. | The people who have to act on it. Gets read. |
 
 **Both come from the same run record.** That is the whole design. A number can
@@ -80,7 +80,7 @@ Order matters and the entry point enforces it:
 
 1. **report markdown** — chapters assembled from the run record plus
    `content/narrative.md`
-2. **docx** — the markdown rendered into the PhoenixDX template
+2. **docx** — the markdown rendered into the Word template
 3. **deck html** — imports the report generator, so the two share `SCORES`,
    `FINDINGS`, `CLUSTERS`, `DISPLAY` and `ACTION` rather than duplicating them
 4. **verify** — the consistency gate, below
@@ -236,7 +236,7 @@ next phase. Two fields do almost all the work here:
   finding; nobody had ever crossed them. The high-severity/low-effort corner
   is the answer to "where do we start on Monday" and it should be painted on
   the page, not left to be found.
-- **One discipline per finding** — OutSystems development, agentic/prompt
+- **One discipline per finding** — application development, agentic/prompt
   engineering, platform configuration, model selection and tuning, governance
   and decisions, test assets. Tag by where the **work** lands, not where the
   symptom shows. This is the field that answers "who does it", and it changes
@@ -663,7 +663,7 @@ that was not filled in.
 9. `uv run --with python-docx python engine/build_all.py`. Fix whatever the
    gate says.
 
-`content-template/` ships with `report_template.docx`, the PhoenixDX report
+`content-template/` ships with `report_template.docx`, the neutral report
 template `brand.DOCX_TEMPLATE` resolves to. Copying the pack carries it along,
 so the Word build works from a clean checkout. Point `DOCX_TEMPLATE` at an
 absolute path only if an engagement needs a different template, and never at a

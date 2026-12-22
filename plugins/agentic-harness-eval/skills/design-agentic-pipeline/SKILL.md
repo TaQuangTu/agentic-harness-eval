@@ -1,6 +1,6 @@
 ---
 name: design-agentic-pipeline
-description: Guide someone through designing an agentic pipeline, skill or harness, and produce PIPELINE-SPEC.md -- a build brief a fresh Claude Code session can build from -- plus PIPELINE.html, a single-file visual walkthrough of the design. Walks purpose, outcomes, autonomy and blast radius, orchestration, human-in-the-loop decision rights, tools and MCP servers, knowledge base, agent architecture, skill design and token economics, against the PhoenixDX 23-dimension maturity canvas at an L4/L5 bar. Use when asked to design, architect, scaffold or plan an agent, pipeline, skill or harness -- not to assess one that already exists.
+description: Guide someone through designing an agentic pipeline, skill or harness, and produce PIPELINE-SPEC.md -- a build brief a fresh Claude Code session can build from -- plus PIPELINE.html, a single-file visual walkthrough of the design. Walks purpose, outcomes, autonomy and blast radius, orchestration, human-in-the-loop decision rights, tools and MCP servers, knowledge base, agent architecture, skill design and token economics, against the 23-dimension maturity canvas at an L4/L5 bar. Use when asked to design, architect, scaffold or plan an agent, pipeline, skill or harness -- not to assess one that already exists.
 ---
 
 # Design an agentic pipeline
@@ -71,7 +71,7 @@ Open with the title card, then `start_design` with a short id and a real name.
 
 ```
    ╔══════════════════════════════════════════════════════════════╗
-   ║   PhoenixDX · Agentic Pipeline Design                        ║
+   ║   Agentic Pipeline Design                                    ║
    ║   ──────────────────────────────────────────────             ║
    ║   Six questions set the bar. The rest is your design.        ║
    ╚══════════════════════════════════════════════════════════════╝

@@ -1,6 +1,6 @@
 # Decisions that belong to a human
 
-Section 20 of [the brief](research/PDX_Agentic_Harness_vNext_Build_Brief.md)
+Section 20 of the v-next design brief (internal research, not in this repository)
 names twelve. HD-13 is not from the brief; it was raised on this branch. None of
 them is made here. This file records the question, what the gap map recommends
 and why, and what is blocked until someone decides.
@@ -131,9 +131,9 @@ the limitations statement afterwards.
 ## HD-11 -- Independence
 
 **Recommendation.** Disclose always. Require a reviewer from outside the
-delivery team where the relationship is `co_built` or `built`. PhoenixDX being
-an OutSystems partner that may have built part of what it assesses is not a
-problem if it is stated; it is a serious problem if it is not.
+delivery team where the relationship is `co_built` or `built`. An assessor that
+is a partner of the delivery platform, or that built part of what it assesses,
+is not a problem if it is stated; it is a serious problem if it is not.
 
 ## HD-12 -- Reference data ownership
 

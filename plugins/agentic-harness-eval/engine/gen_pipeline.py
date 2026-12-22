@@ -47,9 +47,9 @@ E = html.escape
 OUT_NAME = "PIPELINE.html"
 
 TITLE = "Agentic Pipeline Design"
-VENDOR = "PhoenixDX"
-KICKER = "PhoenixDX \u00b7 Expert Services"
-FOOTMARK = ("PhoenixDX \u00b7 Agentic Solution Health Check \u00b7 "
+VENDOR = "agentic-harness-eval"
+KICKER = "Agentic Pipeline Design"
+FOOTMARK = ("Agentic Solution Health Check \u00b7 "
             "a design, not an assessment")
 
 _AUTONOMY = refdata.load("autonomy_classes")
@@ -104,7 +104,7 @@ SECTION_INTRO = {
         "checking that the profile matches the thing in your head."),
     "The bar": (
         "what this design has to reach",
-        "The bar is not chosen for this project. It is the PhoenixDX Agentic "
+        "The bar is not chosen for this project. It is the Agentic "
         "Solution Health Check canvas read at the autonomy class above, which "
         "is the same instrument that will score the built system. Design and "
         "assessment disagreeing about what good means is the failure this "

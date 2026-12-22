@@ -49,7 +49,7 @@ with a short id and a real name (ask for whichever is missing).
 
 ```
    ╔══════════════════════════════════════════════════════════════╗
-   ║   PhoenixDX · Agentic Pipeline Design                        ║
+   ║   Agentic Pipeline Design                                    ║
    ║   ──────────────────────────────────────────────             ║
    ║   Six questions set the bar. The rest is your design.        ║
    ╚══════════════════════════════════════════════════════════════╝

@@ -1,6 +1,6 @@
 {
-  "name": "PhoenixDX Agentic Solution Health Check",
-  "provenance": "PhoenixDX proprietary methodology. Ladder + 4-cluster causal-chain structure derives from the Harness Model (Laskowski and Michalak). Control detail and the rule-versus-constraint test derive from the Orchestration Design Canvas (Bornet et al.), coded S11-S68 below and crosswalked in full. Adversarial dimensions derive from OWASP Top 10 for Agentic Applications 2026 (ASI01-ASI10), built from disclosed 2025 incidents rather than projections. Report and triage mechanics derive from the PhoenixDX Factory Review method. The Harness Model scores a team's engineering practice; this instrument scores a delivered solution -- same ladder, different object, never average the two.",
+  "name": "Agentic Solution Health Check",
+  "provenance": "Open, vendor-neutral methodology. Ladder + 4-cluster causal-chain structure derives from the Harness Model (Laskowski and Michalak). Control detail and the rule-versus-constraint test derive from the Orchestration Design Canvas (Bornet et al.), coded S11-S68 below and crosswalked in full. Adversarial dimensions derive from OWASP Top 10 for Agentic Applications 2026 (ASI01-ASI10), built from disclosed 2025 incidents rather than projections. The Harness Model scores a team's engineering practice; this instrument scores a delivered solution -- same ladder, different object, never average the two.",
   "not_covered_from_harness": "Planning & Decision-Making, the tenth Harness Model dimension, is deliberately dropped here: it is a property of the delivery team, not of the delivered solution.",
   "canvas_crosswalk_coverage": "Every one of the 33 Orchestration Design Canvas components (S11-S14, S21-S25, S31-S39 and S3A, S41-S42, S51-S54, S61-S68) is crosswalked to at least one dimension, so a component cannot be silently unrepresented. The reverse does not hold and is not a defect: dimensions 3, 13, 14, 15, 17 and 18 carry no S-code because the 6S canvas is an operating-model instrument and does not reach memory schemas, inter-agent authentication, sandboxing, model pinning, scale or release engineering. Five of those six are named in solution_only_dimensions; the sixth, Release/Versioning & Environments, is a genuine gap in the source instrument rather than an omission here. A dimension with no S-code is scored from the delivered solution alone.",
   "solution_only_dimensions": ["Memory & State", "Model Selection & Switching", "Performance & Scale", "Cost & Unit Economics", "Data Governance/Privacy & Compliance", "Inter-Agent Communication & Delegation", "Execution Sandboxing & Blast Radius"],
@@ -392,13 +392,13 @@
     "Low": "Prompt or config change, no retest beyond the affected path.",
     "Medium": "Code change within one component plus a regression run.",
     "High": "Spans components, or a new control to build, or a client-side access/policy change.",
-    "Very High": "Architectural rework, or a client decision/procurement outside PDX control."
+    "Very High": "Architectural rework, or a client decision/procurement outside the assessor's control."
   },
   "status_definitions": {
     "Open": {"definition": "A live finding, not yet addressed.", "evidence_required": "None."},
     "Closed": {"definition": "Remediated during the engagement.", "evidence_required": "A passing eval or test run, recorded with what was run and against what. Not an assertion that it is fixed -- a prompt or config change that fixes one case can regress another, and neither side finds out without a run."},
     "Won't Fix": {"definition": "Does not apply, or a legitimate exception.", "evidence_required": "The reason, recorded in the finding's Note field."},
-    "Accepted Risk": {"definition": "Applies, and the client accepts the risk. Agentic risk moves when the model or the data moves, so acceptance cannot be permanent -- no Factory Review equivalent.", "evidence_required": "A named accepting individual, the reason, and a review date."}
+    "Accepted Risk": {"definition": "Applies, and the client accepts the risk. Agentic risk moves when the model or the data moves, so acceptance cannot be permanent.", "evidence_required": "A named accepting individual, the reason, and a review date."}
   },
   "finding_structure": "Every finding carries a dimension, a level, a severity, a complexity and a gate flag, and follows the same three-part structure: Description states the general control so it reads the same for every client; Note states the specific instance found here; Recommendation states the action and the level it moves the dimension to. Evidence of closure is recorded only where status is Closed.",
   "governance_metrics": {
@@ -437,19 +437,14 @@
     "collector_boundary": "The collector produces evidence, never findings: severity, the legitimacy of an exception and the verdict stay human, because they turn on client exposure no tool can see."
   },
   "report_deliverable": {
-    "contents": ["The verdict, stated once with its basis", "The scoreboard (23 dimensions: current level, target, gate status, mode)", "The register (findings by cluster: severity, complexity, gate flag, status, owner)", "The action plan (pre-go-live gate items, next-engagement backlog, accepted risk with named acceptors and review dates) -- placed ahead of the evidence", "Optional Factory Review chapter, scoped to modules the agents touch, only where underlying platform access is available", "Self-assessment appendix so the client can re-score between engagements without PDX -- the delta at re-assessment is the evidence of improvement"]
+    "contents": ["The verdict, stated once with its basis", "The scoreboard (23 dimensions: current level, target, gate status, mode)", "The register (findings by cluster: severity, complexity, gate flag, status, owner)", "The action plan (pre-go-live gate items, next-engagement backlog, accepted risk with named acceptors and review dates) -- placed ahead of the evidence", "Optional delivery-practice chapter (code quality, platform warnings, project hygiene), scoped to modules the agents touch, only where underlying platform access is available", "Self-assessment appendix so the client can re-score between engagements without the assessor -- the delta at re-assessment is the evidence of improvement"]
   },
   "sources": [
     {"name": "The Harness Model", "supplies": "Ladder and 4-cluster causal-chain structure", "note": "Scores a team's engineering practice, not a delivered solution -- same ladder, different object, never averaged together"},
     {"name": "Orchestration Design Canvas", "supplies": "Control detail and the rule-versus-constraint test (S-coded components)", "note": "Six layers; S-codes cross-referenced per dimension above"},
     {"name": "OWASP Top 10 for Agentic Applications 2026", "supplies": "Adversarial dimensions (ASI01-ASI10)", "note": "Built from disclosed 2025 incidents rather than projections"},
-    {"name": "PhoenixDX Factory Review method", "supplies": "Report and triage mechanics", "note": "Optional chapter in the deliverable, scoped to OutSystems modules where platform access exists"},
     {"name": "ISO/IEC 42001", "supplies": "Auditable AI management system standard", "note": "Third-party certifiable"},
-    {"name": "NIST AI RMF", "supplies": "Govern / Map / Measure / Manage functions", "note": "No formal assessment process of its own"},
-    {"name": "DTA Policy for responsible AI use in government v2.0", "supplies": "Mandatory baseline for non-corporate Commonwealth entities", "note": "In force since 15 June 2026"},
-    {"name": "DTA AI technical standard + agentic AI addendum", "supplies": "Technical control expectations", "note": "Published June 2026"},
-    {"name": "DTA AI Impact Assessment", "supplies": "Pre-deployment impact assessment requirement", "note": "Required from December 2026"},
-    {"name": "Voluntary AI Safety Standard", "supplies": "Australian baseline for non-government clients", "note": "Direction of travel for 2027 legislation"}
+    {"name": "NIST AI RMF", "supplies": "Govern / Map / Measure / Manage functions", "note": "No formal assessment process of its own"}
   ],
   "glossary": {
     "AIBOM": "AI bill of materials. A maintained inventory of every agent, model, framework, tool and MCP server, with provenance. Because agents can discover tools at runtime, this is a continuous control rather than an install-time checklist.",

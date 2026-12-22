@@ -6,7 +6,7 @@ description: Score an AI/agentic application's maturity against a 23-dimension, 
 # Evaluate Agentic Maturity
 
 Scores a delivered AI/agentic solution -- not the team that built it -- against
-the PhoenixDX Agentic Solution Health Check: 23 dimensions, 4 clusters, a
+the Agentic Solution Health Check: 23 dimensions, 4 clusters, a
 5-level enforcement ladder, and 8 go-live gates. Produces a comparable,
 evidence-backed report via this plugin's MCP tools rather than free-text
 opinion.
