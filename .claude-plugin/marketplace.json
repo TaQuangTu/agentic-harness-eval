@@ -1,7 +1,7 @@
 {
-  "name": "phoenixdx-agentic-plugins",
+  "name": "agentic-harness-eval",
   "owner": {
-    "name": "PhoenixDX"
+    "name": "agentic-harness-eval contributors"
   },
   "plugins": [
     {

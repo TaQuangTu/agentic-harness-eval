@@ -20,9 +20,9 @@ SUBJECT_SHORT = "SYSTEM"
 # The organisation the report is written for.
 CLIENT = "Client Name"
 # Deck title-slide eyebrow.
-KICKER = "Your Firm \u00b7 Expert Services"
+KICKER = "Your Firm \u00b7 Independent Assessment"
 # Deck footer, every slide.
-FOOTMARK = "Your Firm \u00b7 Expert Services \u00b7 Commercial in Confidence"
+FOOTMARK = "Your Firm \u00b7 Independent Assessment \u00b7 Commercial in Confidence"
 VERSION_LABEL = "version 0.1 Draft"
 CONFIDENTIALITY = "Commercial in Confidence"
 
@@ -36,7 +36,7 @@ DECK_BASENAME = "SYSTEM_Health_Check"
 DOCX_TEMPLATE = "report_template.docx"
 # Headings that take the template's Title style rather than Heading 1. These
 # must match the first lines of narrative.md exactly.
-DOCX_TITLE_LINES = ("EXPERT SERVICES", "Agentic Solution Review Report")
+DOCX_TITLE_LINES = ("INDEPENDENT ASSESSMENT", "Agentic Solution Review Report")
 
 # Eleven tokens, all required. Replace the values with the palette of the
 # engagement; do not rename or drop a key.

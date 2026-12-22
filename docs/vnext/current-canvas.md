@@ -4,7 +4,7 @@
 
 # The canvas as it stands today
 
-PhoenixDX Agentic Solution Health Check. 23 dimensions, 8 of them gates, on a 5-rung enforcement ladder, in 4 clusters.
+Agentic Solution Health Check. 23 dimensions, 8 of them gates, on a 5-rung enforcement ladder, in 4 clusters.
 
 ## The bar
 
@@ -364,4 +364,4 @@ Evidence to request: Cost per run dashboard, budget and alert config, per-run to
 - **Open** -- {'definition': 'A live finding, not yet addressed.', 'evidence_required': 'None.'}
 - **Closed** -- {'definition': 'Remediated during the engagement.', 'evidence_required': 'A passing eval or test run, recorded with what was run and against what. Not an assertion that it is fixed -- a prompt or config change that fixes one case can regress another, and neither side finds out without a run.'}
 - **Won't Fix** -- {'definition': 'Does not apply, or a legitimate exception.', 'evidence_required': "The reason, recorded in the finding's Note field."}
-- **Accepted Risk** -- {'definition': 'Applies, and the client accepts the risk. Agentic risk moves when the model or the data moves, so acceptance cannot be permanent -- no Factory Review equivalent.', 'evidence_required': 'A named accepting individual, the reason, and a review date.'}
+- **Accepted Risk** -- {'definition': 'Applies, and the client accepts the risk. Agentic risk moves when the model or the data moves, so acceptance cannot be permanent.', 'evidence_required': 'A named accepting individual, the reason, and a review date.'}

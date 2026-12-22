@@ -3,8 +3,7 @@
 ## Reporting something
 
 Use GitHub's **Report a vulnerability** button under the repository's Security tab, which
-opens a private advisory. If you reached this repo through a PhoenixDX engagement, your
-usual engagement contact works too.
+opens a private advisory.
 
 Please do not open a public issue for anything that would tell a reader how to extract
 client material from an artefact or a distribution. Those two are the interesting attack

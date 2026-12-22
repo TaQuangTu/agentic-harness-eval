@@ -45,18 +45,16 @@ PACK_UPLOAD = "agentic-harness-eval-desktop-upload"     # plugin archive
 PACK_TERMINAL = "agentic-harness-eval-terminal-install"  # marketplace archive
 PACK_INTERNAL = "agentic-harness-eval-internal"          # never send this one
 
-# Internal-only, and why. The rationale behind the instrument is how PhoenixDX
-# sells and defends it; the instrument itself is what a client runs.
+# Internal-only, and why. The rationale behind the instrument is how its
+# maintainers develop and defend it; the instrument itself is what a client runs.
 EXTERNAL_EXCLUDE = {
     "docs/vnext/gap-map.md":
         "names unfixed defects in the canvas and what we intend to do about "
         "them -- our working position, not a client deliverable",
     "docs/vnext/decisions.md":
-        "open decisions that belong to named PhoenixDX people",
+        "open decisions that belong to the maintainers",
     "docs/vnext/changelog.md":
         "the internal work-package history",
-    "docs/vnext/research/PDX_Agentic_Harness_vNext_Build_Brief.md":
-        "the methodology brief the instrument was built from",
     "CONTRIBUTING.md":
         "describes the client pack as a subtraction with a named list of "
         "withheld files -- a recipient should not be told there is a list",
@@ -89,8 +87,8 @@ def is_external(rel):
 _INSTALL_FROM = (
     "In an ordinary terminal \u2014 **not** inside a Claude Code session "
     "\u2014 paste this one line:\n\n"
-    "```\nclaude plugin marketplace add Phoenix-DX/agentic-harness-eval && "
-    "claude plugin install agentic-harness-eval@phoenixdx-agentic-plugins\n")
+    "```\nclaude plugin marketplace add TaQuangTu/agentic-harness-eval && "
+    "claude plugin install agentic-harness-eval@agentic-harness-eval\n")
 _INSTALL_TO = (
     "Unpack the archive anywhere. It expands to a folder called "
     "`agentic-harness-eval`\n\u2014 the one holding "
@@ -98,7 +96,7 @@ _INSTALL_TO = (
     "\ninside a Claude Code session \u2014 `cd` into that folder and paste "
     "this one line:\n\n"
     "```\nclaude plugin marketplace add ./ && "
-    "claude plugin install agentic-harness-eval@phoenixdx-agentic-plugins\n")
+    "claude plugin install agentic-harness-eval@agentic-harness-eval\n")
 
 
 def tracked():

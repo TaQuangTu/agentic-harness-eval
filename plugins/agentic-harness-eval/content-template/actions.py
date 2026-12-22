@@ -39,7 +39,7 @@ ACTION = {
 #
 # Valid values - a contract with DISCIPLINE_LABEL in engine/gen_deck.py:
 #
-#   "OutSystems"  application development: entities, server actions, screens,
+#   "Application" application development: data model, server logic, screens,
 #                 CRUD, write-boundary validation, role checks in code
 #   "Agent"       prompt and agent engineering: prompt text and versioning,
 #                 context assembly and fencing, inter-agent contracts, tool
@@ -57,7 +57,7 @@ ACTION = {
 #
 # Tag by where the WORK is, not where the PROBLEM shows. "No owner is named"
 # is Governance even though the symptom is everywhere; "validate extracted
-# values at the write boundary" is OutSystems even though a model produced the
+# values at the write boundary" is Application even though a model produced the
 # bad value. Where a finding is genuinely split, tag what must happen first.
 #
 # Expect Governance to be large, and do not spread the tags to make the split
@@ -68,7 +68,7 @@ ACTION = {
 DISCIPLINE = {
     1: "Platform",
     2: "Governance",
-    3: "OutSystems",
+    3: "Application",
     4: "Agent",
     5: "Testing",
     6: "Governance",

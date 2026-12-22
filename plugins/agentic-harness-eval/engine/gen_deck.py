@@ -124,7 +124,7 @@ CPLX_ORDER = ["Low", "Medium", "High", "Very High"]
 # check raises is a document, a decision or a named owner, and hiding that
 # inside a development backlog is how it never gets done.
 DISCIPLINE_LABEL = {
-    "OutSystems": "OutSystems development",
+    "Application": "Application development",
     "Agent": "Agentic / prompt engineering",
     "Platform": "Platform configuration",
     "Model": "Model selection & tuning",
@@ -973,7 +973,7 @@ def s_impact():
              "%d findings are Critical or High and cost the least to fix.</b> "
              "Underneath, the same set split by who does the work, because "
              "%d items is not a plan until you know how much of it is "
-             "OutSystems development and how much is not."
+             "application development and how much is not."
              % (len(FINDINGS), len(quick), len(FINDINGS))})
 
 
@@ -1535,7 +1535,7 @@ def s_design():
 
 
 def s_platform():
-    """Whether L4 is reachable on ODC at all - validated, not assumed.
+    """Whether L4 is reachable on the delivery platform at all - validated, not assumed.
 
     This frame is here because the deck would otherwise invite exactly one
     objection: that the bar is unreachable on this platform. We started by
@@ -1668,8 +1668,7 @@ def s_method():
         'The Harness Model. The control detail and the rule-versus-constraint test '
         'come from the Orchestration Design Canvas. The adversarial dimensions map '
         'to the OWASP Top 10 for Agentic Applications 2026 (ASI01\u2013ASI10). The '
-        'report and triage mechanics come from the %s Factory Review '
-        'method. '
+        'report and triage mechanics are %s\'s own. '
         'Each dimension traces to a published source, which is what lets a client '
         'take the findings to their own risk committee.</p></div>'
         '<div style="margin-top:.8rem">%s</div>'

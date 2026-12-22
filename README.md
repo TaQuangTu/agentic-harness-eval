@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/hero.svg" alt="PhoenixDX Agentic Solution Health Check — 23 dimensions, 8 go-live gates, 5 maturity levels, 4 clusters. The bar is L4 on every gate, L3 as the floor everywhere else." width="100%">
+<img src="assets/hero.svg" alt="Agentic Solution Health Check — 23 dimensions, 8 go-live gates, 5 maturity levels, 4 clusters. The bar is L4 on every gate, L3 as the floor everywhere else." width="100%">
 
 <br><br>
 
@@ -362,7 +362,7 @@ type.
 In an ordinary terminal — **not** inside a Claude Code session — paste this one line:
 
 ```
-claude plugin marketplace add Phoenix-DX/agentic-harness-eval && claude plugin install agentic-harness-eval@phoenixdx-agentic-plugins
+claude plugin marketplace add TaQuangTu/agentic-harness-eval && claude plugin install agentic-harness-eval@agentic-harness-eval
 ```
 
 Then start `claude`. The three commands are there.
@@ -561,7 +561,7 @@ page leaves out. That single fact decides the whole format.
 
 ### ![docx](https://img.shields.io/badge/Word-.docx-2B579A?style=for-the-badge) The report
 
-Poured into the PhoenixDX template. Contains:
+Poured into the bundled Word template. Contains:
 
 - The **verdict**, stated once, with its basis
 - The **scoreboard** — 23 dimensions: current level, target, gate status, mode
@@ -844,7 +844,7 @@ produce them cannot be re-scored without repeating the whole engagement.
 
 ## Where it comes from
 
-PhoenixDX proprietary methodology, assembled from — not invented in place of — the
+An open, vendor-neutral methodology, assembled from — not invented in place of — the
 following:
 
 | Source | What it supplies |
@@ -852,13 +852,8 @@ following:
 | **The Harness Model** (Laskowski & Michalak) | The ladder and the 4-cluster causal-chain structure |
 | **Orchestration Design Canvas** (Bornet et al.) | Control detail and the **rule-versus-constraint** test |
 | **OWASP Top 10 for Agentic Applications 2026** | The adversarial dimensions, `ASI01`–`ASI10`, built from **disclosed 2025 incidents** rather than speculation |
-| **PhoenixDX Factory Review** | Report and triage mechanics |
 | **ISO/IEC 42001** | Auditable AI management system standard, third-party certifiable |
 | **NIST AI RMF** | Govern / Map / Measure / Manage functions |
-| **DTA Policy for responsible AI use in government v2.0** | Mandatory baseline for non-corporate Commonwealth entities |
-| **DTA AI technical standard** + agentic addendum | Technical control expectations |
-| **DTA AI Impact Assessment** | Pre-deployment impact assessment requirement |
-| **Voluntary AI Safety Standard** | Australian baseline for non-government clients |
 
 **Seven dimensions are ours**, added because they are properties of a delivered *solution*
 that a team-maturity model does not reach: Memory & State · Model Selection & Switching ·
@@ -999,7 +994,7 @@ One `PASS` or `FAIL` per check, non-zero exit if anything failed.
 ## Update
 
 ```
-/plugin marketplace update phoenixdx-agentic-plugins
+/plugin marketplace update agentic-harness-eval
 ```
 
 <br>
@@ -1018,6 +1013,6 @@ Silently loosening a check is the one failure mode nothing downstream can catch.
 
 <br>
 
-![PhoenixDX](https://img.shields.io/badge/PhoenixDX-Expert_Services-005EB8?style=for-the-badge)
+![Agentic Harness Eval](https://img.shields.io/badge/Agentic_Harness_Eval-open_methodology-005EB8?style=for-the-badge)
 
 </div>

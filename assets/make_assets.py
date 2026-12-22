@@ -162,7 +162,7 @@ def hero():
     W, H = 1280, 440
     b = []
     b.append(rect(0, 0, W, 5, ACCENT))
-    b.append(kicker(64, 74, "PHOENIXDX  ·  EXPERT SERVICES"))
+    b.append(kicker(64, 74, "AGENTIC HARNESS EVAL  ·  OPEN METHODOLOGY"))
     b.append(txt(64, 142, "Agentic Solution", 54, INK, "800"))
     b.append(txt(64, 200, "Health Check", 54, ACCENT, "800"))
     b.append(rect(64, 232, 220, 3, "url(#rule)"))

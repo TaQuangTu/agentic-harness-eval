@@ -2,7 +2,7 @@
   "as_of": "2026-09-30",
   "verification": "verified",
   "source_refs": [
-    "PDX Agentic Harness v-next build brief, section 8.1",
+    "v-next design brief (internal research, not in this repository), section 8.1",
     "ISA 705 (Revised) -- modifications to the opinion, on the distinction between a misstatement and an inability to obtain evidence"
   ],
   "note": "A gate had two states, pass and fail, and so a gate nobody could assess printed as a gate that had been assessed and failed. Those are different claims about the world and only one of them is defensible. These five states separate them.",

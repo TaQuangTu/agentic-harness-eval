@@ -2,7 +2,7 @@
   "as_of": "2026-09-30",
   "verification": "verified",
   "source_refs": [
-    "PDX Agentic Harness v-next build brief, sections 7.1 and 7.2",
+    "v-next design brief (internal research, not in this repository), sections 7.1 and 7.2",
     "NIST AI RMF 1.0 -- Govern 1.3, risk proportionate to context",
     "ISO/IEC 42001:2023 -- Annex A.6, AI system impact by use"
   ],

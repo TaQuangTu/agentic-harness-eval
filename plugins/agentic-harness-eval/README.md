@@ -185,7 +185,7 @@ how they stay out of the context window.
 Each run is one JSON file under `${CLAUDE_PLUGIN_DATA}/runs/`, each design one
 under `${CLAUDE_PLUGIN_DATA}/designs/`, so both survive plugin updates. Nothing
 in this plugin is specific to any one client or engagement — the canvas in
-`server/canvas.json` is the general PhoenixDX methodology.
+`server/canvas.json` is the general, vendor-neutral methodology.
 
 ## Try it locally
 

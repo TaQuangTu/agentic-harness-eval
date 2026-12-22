@@ -76,7 +76,7 @@ _PURPOSE = {
         "and why.",
     12: "What to build first. The order is not arbitrary -- it is chosen so "
         "that the riskiest assumption is tested earliest.",
-    13: "How the builder checks its own work. Derived from the PhoenixDX "
+    13: "How the builder checks its own work. Derived from the "
         "Agentic Solution Health Check canvas at the bar section 3 sets, so "
         "the same instrument that scores this later is the one it was built "
         "against.",
@@ -154,7 +154,7 @@ def render(design, today=None):
         "| Consequence tier | `%s` |" % (s["consequence_tier"] or "--"),
         "| Bar | **%s on all %d gates**, L%d floor elsewhere |"
         % (s["gate_bar"], s["n_gates"], s["floor"]),
-        "| Canvas | PhoenixDX Agentic Solution Health Check, "
+        "| Canvas | Agentic Solution Health Check, "
         "reference data `%s` |" % s["reference_data_version"],
         "",
     ]
